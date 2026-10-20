@@ -31,3 +31,15 @@ rpc("document_cancel", _document_id=sid, _reason="test")
 check("cancel restores stock 10 and customer 0", get("products", pid, "quantity") == 10 and get("business_partners", cus, "balance") == 0)
 r = requests.patch(f"{URL}/rest/v1/documents?id=eq.{a1}", headers=H, json={"grand_total": 1})
 check("approved invoice not editable", requests.get(f"{URL}/rest/v1/documents?id=eq.{a1}&select=grand_total", headers=H).json()[0]["grand_total"] == 1200)
+# Faz 3: dövizli ürün -> faturaya kur sabitlenir
+eur = requests.get(f"{URL}/rest/v1/exchange_rates?currency=eq.EUR&order=rate_date.desc&limit=1", headers=H).json()
+if eur:
+    rate = float(eur[0]["forex_selling"])
+    fx = ins("products", {"company_id": cid, "sku": "FX1", "name": "İthal Parça", "currency": "EUR", "sale_price": 100, "purchase_price": 60})["id"]
+    rpc("stock_adjust", _product_id=fx, _type="manual_in", _quantity=5, _description="", _operation_key="s-"+uuid.uuid4().hex)
+    tl = round(100 * rate, 2)
+    s, fid = rpc("document_create", _company_id=cid, _type="sale_invoice", _business_partner_id=cus, _doc_date=None, _due_date=None, _description="", _items=[{"product_id": fx, "quantity": 1, "unit_price": tl, "discount_rate": 0, "vat_rate": 0}], _operation_key="k-"+uuid.uuid4().hex)
+    it = requests.get(f"{URL}/rest/v1/document_items?document_id=eq.{fid}&select=fx_currency,fx_rate,fx_unit_price,unit_price", headers=H).json()[0]
+    check("FX line frozen with EUR rate", it["fx_currency"] == "EUR" and float(it["fx_rate"]) == rate and abs(float(it["fx_unit_price"]) - 100) < 0.01)
+else:
+    print("SKIP FX: no EUR rate yet")
