@@ -161,7 +161,7 @@ function PartnerDialog({ partner, onClose }: { partner: Partner | null; onClose:
       ? await supabase.from("business_partners").update(payload).eq("id", partner.id)
       : await supabase.from("business_partners").insert({ ...payload, company_id: companyId });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Cari kaydedildi");
     qc.invalidateQueries({ queryKey: ["partners", companyId] });
     onClose();

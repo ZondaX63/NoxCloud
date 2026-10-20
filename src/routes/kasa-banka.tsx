@@ -93,7 +93,7 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
     const reason = window.prompt("İptal nedeni?");
     if (reason === null) return;
     const { error } = await supabase.rpc("account_cancel_transaction", { _transaction_id: id, _reason: reason });
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("İşlem iptal edildi, bakiye geri alındı");
     invalidate();
   }
@@ -266,13 +266,13 @@ function PostDialog({ kind, accounts, onClose }: { kind: "income" | "expense"; a
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!accountId) return toast.error("Hesap seçin");
+    if (!accountId) { toast.error("Hesap seçin"); return; }
     setBusy(true);
     const { error } = await supabase.rpc("account_post", {
       _account_id: accountId, _type: kind, _amount: Number(amount), _description: desc, _operation_key: opKey,
     });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success(kind === "income" ? "Para girişi kaydedildi" : "Para çıkışı kaydedildi");
     invalidate();
     onClose();
@@ -307,13 +307,13 @@ function TransferDialog({ accounts, onClose }: { accounts: Account[]; onClose: (
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!from || !to || from === to) return toast.error("İki farklı hesap seçin");
+    if (!from || !to || from === to) { toast.error("İki farklı hesap seçin"); return; }
     setBusy(true);
     const { error } = await supabase.rpc("account_transfer", {
       _from_account_id: from, _to_account_id: to, _amount: Number(amount), _description: desc, _operation_key: opKey,
     });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Virman yapıldı");
     invalidate();
     onClose();

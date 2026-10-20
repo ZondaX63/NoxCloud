@@ -148,7 +148,7 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
 
   async function removeExisting(id: string) {
     const { error } = await supabase.from("product_oem_codes").delete().eq("id", id);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     oem.refetch();
   }
 
@@ -257,7 +257,7 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
       _product_id: product.id, _type: type, _quantity: Number(amount), _description: desc, _operation_key: opKey,
     });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Stok güncellendi");
     qc.invalidateQueries({ queryKey: ["products", companyId] });
     qc.invalidateQueries({ queryKey: ["critical-stock", companyId] });

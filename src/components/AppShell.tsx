@@ -136,11 +136,11 @@ function Onboarding() {
     setBusy(true);
     const { data, error } = await supabase.rpc("create_company", {
       _name: name,
-      _tax_number: taxNumber || undefined,
-      _tax_office: taxOffice || undefined,
+      ...(taxNumber ? { _tax_number: taxNumber } : {}),
+      ...(taxOffice ? { _tax_office: taxOffice } : {}),
     });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     setCompanyId(data as string);
     refetch();
   }

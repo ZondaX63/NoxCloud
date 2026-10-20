@@ -195,7 +195,7 @@ function Dashboard() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "success" | "destructive" | "warning" }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "success" | "destructive" | "warning" | undefined }) {
   const color = tone === "success" ? "text-success" : tone === "destructive" ? "text-destructive" : tone === "warning" ? "text-warning" : "";
   return (
     <div className="rounded-xl border bg-card p-5">
