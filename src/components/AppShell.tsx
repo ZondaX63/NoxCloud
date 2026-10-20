@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2 } from "lucide-react";
+import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const NAV = [
   { to: "/", label: "Özet", icon: LayoutDashboard },
   { to: "/urunler", label: "Ürün & Stok", icon: Package },
+  { to: "/faturalar", label: "Faturalar & Belgeler", icon: FileText },
   { to: "/cariler", label: "Cari Hesaplar", icon: Users },
   { to: "/kasa-banka", label: "Kasa & Banka", icon: Wallet },
 ] as const;
