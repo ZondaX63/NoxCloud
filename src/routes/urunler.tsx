@@ -8,6 +8,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, money, newOperationKey, qty } from "@/lib/format";
+import { CURRENCIES, toTry, useLatestRates } from "@/lib/fx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,7 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
   const companyId = useCompanyId();
   const [q, setQ] = useState("");
   const [adjusting, setAdjusting] = useState<Product | null>(null);
+  const rates = useLatestRates();
 
   const list = useQuery({
     queryKey: ["products", companyId, q],
@@ -83,7 +85,7 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
                     <div className="text-xs text-muted-foreground">{[p.brand, p.shelf_location].filter(Boolean).join(" · ")}</div>
                   </TableCell>
                   <TableCell className="num text-right">{money(p.purchase_price, p.currency)}</TableCell>
-                  <TableCell className="num text-right">{money(p.sale_price, p.currency)}</TableCell>
+                  <TableCell className="num text-right">{money(p.sale_price, p.currency)}{p.currency !== "TRY" && toTry(Number(p.sale_price), p.currency, rates.data) !== null && <div className="text-xs text-muted-foreground">≈ {money(toTry(Number(p.sale_price), p.currency, rates.data))}</div>}</TableCell>
                   <TableCell className="num text-right">%{Number(p.vat_rate)}</TableCell>
                   <TableCell className="text-right">
                     <span className={`num ${low ? "font-semibold text-destructive" : ""}`}>{qty(p.quantity)} {p.unit}</span>
@@ -120,6 +122,7 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
     vat_rate: String(product?.vat_rate ?? 20),
     purchase_price: String(product?.purchase_price ?? 0),
     sale_price: String(product?.sale_price ?? 0),
+    currency: product?.currency ?? "TRY",
     critical_stock_level: String(product?.critical_stock_level ?? 0),
     shelf_location: product?.shelf_location ?? "",
   });
@@ -164,6 +167,7 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
       vat_rate: Number(f.vat_rate),
       purchase_price: Number(f.purchase_price),
       sale_price: Number(f.sale_price),
+      currency: f.currency,
       critical_stock_level: Number(f.critical_stock_level),
       shelf_location: f.shelf_location.trim() || null,
     };
@@ -211,6 +215,12 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
                 <SelectContent>{["0", "1", "10", "20"].map((v) => <SelectItem key={v} value={v}>%{v}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
+            <Field label="Fiyat para birimi">
+              <Select value={f.currency} onValueChange={(v) => setF({ ...f, currency: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
             <Field label="Alış fiyatı"><Input type="number" step="0.01" min="0" value={f.purchase_price} onChange={set("purchase_price")} /></Field>
             <Field label="Satış fiyatı"><Input type="number" step="0.01" min="0" value={f.sale_price} onChange={set("sale_price")} /></Field>
             <Field label="Kritik stok"><Input type="number" step="0.001" min="0" value={f.critical_stock_level} onChange={set("critical_stock_level")} /></Field>
@@ -230,6 +240,7 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
               ))}
             </div>
           </div>
+          {f.currency !== "TRY" && <p className="text-xs text-muted-foreground">Fiyatlar {f.currency} olarak saklanır; faturada güncel TCMB döviz satış kuruyla TL'ye çevrilir ve o kur faturaya sabitlenir.</p>}
           {!product && <p className="text-xs text-muted-foreground">Başlangıç stoğunu kayıttan sonra "Stok hareketi" ile girin; böylece her değişiklik kayıt altında kalır.</p>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Vazgeç</Button>

@@ -315,6 +315,9 @@ export type Database = {
           created_at: string
           discount_rate: number
           document_id: string
+          fx_currency: string | null
+          fx_rate: number | null
+          fx_unit_price: number | null
           id: string
           product_id: string
           product_name_snapshot: string | null
@@ -330,6 +333,9 @@ export type Database = {
           created_at?: string
           discount_rate?: number
           document_id: string
+          fx_currency?: string | null
+          fx_rate?: number | null
+          fx_unit_price?: number | null
           id?: string
           product_id: string
           product_name_snapshot?: string | null
@@ -345,6 +351,9 @@ export type Database = {
           created_at?: string
           discount_rate?: number
           document_id?: string
+          fx_currency?: string | null
+          fx_rate?: number | null
+          fx_unit_price?: number | null
           id?: string
           product_id?: string
           product_name_snapshot?: string | null
@@ -472,6 +481,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      exchange_rates: {
+        Row: {
+          created_at: string
+          currency: string
+          forex_buying: number | null
+          forex_selling: number
+          id: string
+          rate_date: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          currency: string
+          forex_buying?: number | null
+          forex_selling: number
+          id?: string
+          rate_date: string
+          source?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          forex_buying?: number | null
+          forex_selling?: number
+          id?: string
+          rate_date?: string
+          source?: string
+        }
+        Relationships: []
       }
       product_oem_codes: {
         Row: {
@@ -707,6 +746,7 @@ export type Database = {
         }
         Returns: string
       }
+      fx_rate_on: { Args: { _at: string; _currency: string }; Returns: number }
       has_company_role: {
         Args: {
           _company_id: string
