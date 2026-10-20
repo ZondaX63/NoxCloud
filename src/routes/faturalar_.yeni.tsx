@@ -21,7 +21,7 @@ const TYPES = Object.keys(DOC_TYPE_LABEL);
 
 export const Route = createFileRoute("/faturalar_/yeni")({
   validateSearch: (s: Record<string, unknown>): { tur: string } => ({
-    tur: typeof s.tur === "string" && TYPES.includes(s.tur) ? s.tur : "sale_invoice",
+    tur: typeof s["tur"] === "string" && TYPES.includes(s["tur"]) ? s["tur"] : "sale_invoice",
   }),
   head: () => ({
     meta: [
@@ -184,8 +184,9 @@ function NewDocForm() {
           </TableHeader>
           <TableBody>
             {lines.map((l, i) => {
-              const t = calcTotals([parsed[i]]);
-              const short = affectsStock && (type === "sale_invoice" || type === "purchase_return") && parsed[i].quantity > Number(l.product.quantity);
+              const pl = parsed[i]!;
+              const t = calcTotals([pl]);
+              const short = affectsStock && (type === "sale_invoice" || type === "purchase_return") && pl.quantity > Number(l.product.quantity);
               return (
                 <TableRow key={l.key}>
                   <TableCell>
