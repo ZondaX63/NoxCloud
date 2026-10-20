@@ -15,3 +15,5 @@
 - Every money/stock RPC takes a client-generated `operation_key` (one per form open); repeats return the existing row. Why: prevents duplicate postings on double submit.
 - Pages are client-auth guarded via `AppShell` (auth + company onboarding); data loads with React Query against the browser client. Why: all data is per-user under RLS, nothing is public.
 - `supabase/tests/money_rules_check.py` exercises the money/stock/tenant rules against the live backend with a minted session.
+- Documents are created and approved in one call via `document_create` (server recomputes totals, moves stock, updates partner balance) and reversed via `document_cancel`; approved documents are immutable to clients. Why: invoice, stock and cari effects must commit atomically.
+- `supabase/tests/document_rules_check.py` exercises the invoice/stock/cari rules against the live backend.

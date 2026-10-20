@@ -59,3 +59,43 @@ export const STOCK_TYPE_LABEL: Record<string, string> = {
 };
 
 export const TX_INFLOW = new Set(["opening", "income", "transfer_in", "collection"]);
+
+export const DOC_TYPE_LABEL: Record<string, string> = {
+  sale_invoice: "Satış Faturası",
+  purchase_invoice: "Alış Faturası",
+  sales_return: "Satış İade Faturası",
+  purchase_return: "Alış İade Faturası",
+  sale_order: "Satış Siparişi",
+  purchase_order: "Alış Siparişi",
+  offer: "Teklif",
+};
+
+export const DOC_STATUS_LABEL: Record<string, string> = {
+  draft: "Taslak",
+  approved: "Onaylı",
+  cancelled: "İptal",
+  sent: "Gönderildi",
+  paid: "Ödendi",
+  partially_paid: "Kısmi Ödendi",
+  completed: "Tamamlandı",
+  rejected: "Reddedildi",
+};
+
+/** Satış tarafı belgeler müşteri, alış tarafı belgeler tedarikçi ile kesilir. */
+export function docSide(type: string): "sale" | "purchase" {
+  return ["purchase_invoice", "purchase_return", "purchase_order"].includes(type) ? "purchase" : "sale";
+}
+
+export type LineInput = { quantity: number; unit_price: number; discount_rate: number; vat_rate: number };
+
+/** Sunucudaki document_create ile aynı yuvarlama: satır bazında 2 hane. */
+export function calcTotals(lines: LineInput[]) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  let subtotal = 0, discount = 0, vat = 0;
+  for (const l of lines) {
+    const gross = r2(l.quantity * l.unit_price);
+    const net = r2(gross * (1 - l.discount_rate / 100));
+    subtotal += gross; discount += gross - net; vat += r2((net * l.vat_rate) / 100);
+  }
+  return { subtotal: r2(subtotal), discount: r2(discount), vat: r2(vat), grand: r2(subtotal - discount + vat) };
+}

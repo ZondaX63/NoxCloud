@@ -689,6 +689,24 @@ export type Database = {
         Args: { _name: string; _tax_number?: string; _tax_office?: string }
         Returns: string
       }
+      document_cancel: {
+        Args: { _document_id: string; _reason: string }
+        Returns: undefined
+      }
+      document_create: {
+        Args: {
+          _approve?: boolean
+          _business_partner_id: string
+          _company_id: string
+          _description: string
+          _doc_date: string
+          _due_date: string
+          _items: Json
+          _operation_key: string
+          _type: Database["public"]["Enums"]["document_type"]
+        }
+        Returns: string
+      }
       has_company_role: {
         Args: {
           _company_id: string
