@@ -44,6 +44,7 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
   const companyId = useCompanyId();
   const [q, setQ] = useState("");
   const [adjusting, setAdjusting] = useState<Product | null>(null);
+  const rates = useLatestRates();
 
   const list = useQuery({
     queryKey: ["products", companyId, q],
@@ -84,7 +85,7 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
                     <div className="text-xs text-muted-foreground">{[p.brand, p.shelf_location].filter(Boolean).join(" · ")}</div>
                   </TableCell>
                   <TableCell className="num text-right">{money(p.purchase_price, p.currency)}</TableCell>
-                  <TableCell className="num text-right">{money(p.sale_price, p.currency)}</TableCell>
+                  <TableCell className="num text-right">{money(p.sale_price, p.currency)}{p.currency !== "TRY" && toTry(Number(p.sale_price), p.currency, rates.data) !== null && <div className="text-xs text-muted-foreground">≈ {money(toTry(Number(p.sale_price), p.currency, rates.data))}</div>}</TableCell>
                   <TableCell className="num text-right">%{Number(p.vat_rate)}</TableCell>
                   <TableCell className="text-right">
                     <span className={`num ${low ? "font-semibold text-destructive" : ""}`}>{qty(p.quantity)} {p.unit}</span>
