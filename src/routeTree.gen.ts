@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CarilerRouteImport } from './routes/cariler'
+import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
+import { Route as UrunlerRouteImport } from './routes/urunler'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +25,58 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CarilerRoute = CarilerRouteImport.update({
+  id: '/cariler',
+  path: '/cariler',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KasaBankaRoute = KasaBankaRouteImport.update({
+  id: '/kasa-banka',
+  path: '/kasa-banka',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UrunlerRoute = UrunlerRouteImport.update({
+  id: '/urunler',
+  path: '/urunler',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cariler': typeof CarilerRoute
+  '/kasa-banka': typeof KasaBankaRoute
+  '/urunler': typeof UrunlerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cariler': typeof CarilerRoute
+  '/kasa-banka': typeof KasaBankaRoute
+  '/urunler': typeof UrunlerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cariler': typeof CarilerRoute
+  '/kasa-banka': typeof KasaBankaRoute
+  '/urunler': typeof UrunlerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth'
+  fullPaths: '/' | '/auth' | '/cariler' | '/kasa-banka' | '/urunler'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth'
-  id: '__root__' | '/' | '/auth'
+  to: '/' | '/auth' | '/cariler' | '/kasa-banka' | '/urunler'
+  id: '__root__' | '/' | '/auth' | '/cariler' | '/kasa-banka' | '/urunler'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  CarilerRoute: typeof CarilerRoute
+  KasaBankaRoute: typeof KasaBankaRoute
+  UrunlerRoute: typeof UrunlerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +95,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cariler': {
+      id: '/cariler'
+      path: '/cariler'
+      fullPath: '/cariler'
+      preLoaderRoute: typeof CarilerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kasa-banka': {
+      id: '/kasa-banka'
+      path: '/kasa-banka'
+      fullPath: '/kasa-banka'
+      preLoaderRoute: typeof KasaBankaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/urunler': {
+      id: '/urunler'
+      path: '/urunler'
+      fullPath: '/urunler'
+      preLoaderRoute: typeof UrunlerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  CarilerRoute: CarilerRoute,
+  KasaBankaRoute: KasaBankaRoute,
+  UrunlerRoute: UrunlerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
