@@ -1,0 +1,181 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { CompanyProvider, useCompany } from "@/lib/company";
+import { errMsg } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const NAV = [
+  { to: "/", label: "Özet", icon: LayoutDashboard },
+  { to: "/urunler", label: "Ürün & Stok", icon: Package },
+  { to: "/cariler", label: "Cari Hesaplar", icon: Users },
+  { to: "/kasa-banka", label: "Kasa & Banka", icon: Wallet },
+] as const;
+
+function FullScreenLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
+
+export function AppShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) navigate({ to: "/auth" });
+  }, [loading, user, navigate]);
+
+  if (loading || !user) return <FullScreenLoader />;
+  return (
+    <CompanyProvider>
+      <Shell title={title} actions={actions}>
+        {children}
+      </Shell>
+    </CompanyProvider>
+  );
+}
+
+function Shell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  const { companyId, memberships, loading, setCompanyId } = useCompany();
+  const { user } = useAuth();
+
+  if (loading) return <FullScreenLoader />;
+  if (!companyId) return <Onboarding />;
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
+        <div className="flex items-center gap-2 px-5 py-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-sidebar-primary font-mono text-sm font-bold text-sidebar-primary-foreground">
+            N
+          </div>
+          <span className="text-lg font-semibold tracking-tight">NoxStock</span>
+        </div>
+        <div className="px-3 pb-3">
+          <Select value={companyId} onValueChange={setCompanyId}>
+            <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {memberships.map((m) => (
+                <SelectItem key={m.company_id} value={m.company_id}>
+                  {m.companies?.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <nav className="flex-1 space-y-1 px-3">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/" }}
+              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-medium" }}
+            >
+              <n.icon className="h-4 w-4" />
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="border-t border-sidebar-border px-3 py-3">
+          <div className="truncate px-3 pb-2 text-xs text-sidebar-foreground/60">{user?.email}</div>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent"
+          >
+            <LogOut className="h-4 w-4" /> Çıkış yap
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <nav className="flex gap-1 overflow-x-auto border-b bg-sidebar px-2 py-2 md:hidden">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/" }}
+              className="flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-xs text-sidebar-foreground/80"
+              activeProps={{ className: "bg-sidebar-accent text-sidebar-primary" }}
+            >
+              <n.icon className="h-3.5 w-3.5" />
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        </header>
+        <main className="flex-1 p-6">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function Onboarding() {
+  const { refetch, setCompanyId } = useCompany();
+  const [name, setName] = useState("");
+  const [taxNumber, setTaxNumber] = useState("");
+  const [taxOffice, setTaxOffice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { data, error } = await supabase.rpc("create_company", {
+      _name: name,
+      _tax_number: taxNumber || undefined,
+      _tax_office: taxOffice || undefined,
+    });
+    setBusy(false);
+    if (error) return toast.error(errMsg(error));
+    setCompanyId(data as string);
+    refetch();
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-xl border bg-card p-8 shadow-sm">
+        <div className="flex items-center gap-3">
+          <Building2 className="h-6 w-6 text-accent" />
+          <div>
+            <h1 className="text-lg font-semibold">Şirketinizi oluşturun</h1>
+            <p className="text-sm text-muted-foreground">Tüm stok ve cari verileriniz bu şirkete ait olacak.</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cname">Şirket adı</Label>
+          <Input id="cname" required value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="ctax">Vergi no</Label>
+            <Input id="ctax" value={taxNumber} onChange={(e) => setTaxNumber(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="coffice">Vergi dairesi</Label>
+            <Input id="coffice" value={taxOffice} onChange={(e) => setTaxOffice(e.target.value)} />
+          </div>
+        </div>
+        <Button type="submit" className="w-full" disabled={busy}>
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Şirketi oluştur
+        </Button>
+        <button type="button" onClick={() => supabase.auth.signOut()} className="w-full text-center text-xs text-muted-foreground hover:underline">
+          Çıkış yap
+        </button>
+      </form>
+    </div>
+  );
+}
