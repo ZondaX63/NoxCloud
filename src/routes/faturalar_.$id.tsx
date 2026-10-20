@@ -126,7 +126,7 @@ function DocDetail() {
           <TableBody>
             {d.document_items.map((it) => (
               <TableRow key={it.id}>
-                <TableCell><div className="text-sm">{it.product_name_snapshot}</div><div className="font-mono text-xs text-muted-foreground">{it.product_sku_snapshot}</div></TableCell>
+                <TableCell><div className="text-sm">{it.product_name_snapshot}</div><div className="font-mono text-xs text-muted-foreground">{it.product_sku_snapshot}</div>{it.fx_currency && it.fx_rate && <div className="num text-xs text-muted-foreground">{money(it.fx_unit_price, it.fx_currency)} · kur {Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}</div>}</TableCell>
                 <TableCell className="num text-right">{qty(it.quantity)} {it.product_unit_snapshot}</TableCell>
                 <TableCell className="num text-right">{money(it.unit_price, d.currency)}</TableCell>
                 <TableCell className="num text-right">%{Number(it.discount_rate)}</TableCell>

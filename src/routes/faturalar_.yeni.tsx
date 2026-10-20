@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
+import { RatesBar } from "@/components/RatesBar";
+import { toTry, useLatestRates } from "@/lib/fx";
 import { DOC_TYPE_LABEL, calcTotals, docSide, errMsg, money, newOperationKey, qty } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +63,7 @@ function NewDocForm() {
   const [busy, setBusy] = useState(false);
   const [opKey] = useState(newOperationKey);
   const side = docSide(type);
+  const rates = useLatestRates();
 
   const partners = useQuery({
     queryKey: ["partners-all", companyId],
@@ -84,10 +87,11 @@ function NewDocForm() {
   });
 
   function addProduct(p: Product) {
+    if (p.currency !== "TRY" && !rates.data?.[p.currency]) { toast.error(`${p.currency} kuru yok; önce kurları güncelleyin`); return; }
     const disc = partner && side === "sale" ? Number(partner.discount1) : 0;
     setLines((ls) => [...ls, {
       key: crypto.randomUUID(), product: p, quantity: "1",
-      unit_price: String(side === "sale" ? p.sale_price : p.purchase_price),
+      unit_price: String(toTry(Number(side === "sale" ? p.sale_price : p.purchase_price), p.currency, rates.data) ?? 0),
       discount_rate: String(disc), vat_rate: String(p.vat_rate),
     }]);
     setQ("");
@@ -123,6 +127,7 @@ function NewDocForm() {
 
   return (
     <div className="space-y-5">
+      <RatesBar />
       <div className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-4">
         <div className="space-y-1.5">
           <Label className="text-xs">Belge türü</Label>
@@ -163,7 +168,7 @@ function NewDocForm() {
               {products.data.map((p) => (
                 <button key={p.id} type="button" onClick={() => addProduct(p)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted">
                   <span><span className="font-mono text-xs text-muted-foreground">{p.sku}</span> {p.name}</span>
-                  <span className="num text-xs text-muted-foreground">Stok {qty(p.quantity)} · {money(side === "sale" ? p.sale_price : p.purchase_price)}</span>
+                  <span className="num text-xs text-muted-foreground">Stok {qty(p.quantity)} · {money(side === "sale" ? p.sale_price : p.purchase_price, p.currency)}</span>
                 </button>
               ))}
               {products.data.length === 0 && <div className="px-3 py-2 text-sm text-muted-foreground">Ürün bulunamadı</div>}
@@ -191,6 +196,11 @@ function NewDocForm() {
                 <TableRow key={l.key}>
                   <TableCell>
                     <div className="text-sm font-medium">{l.product.name}</div>
+                    {l.product.currency !== "TRY" && (
+                      <div className="text-xs text-accent-foreground/80">
+                        {money(side === "sale" ? l.product.sale_price : l.product.purchase_price, l.product.currency)} × {rates.data?.[l.product.currency]?.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) ?? "kur yok"} (bu kur faturaya sabitlenir)
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground"><span className="font-mono">{l.product.sku}</span> · Stok {qty(l.product.quantity)} {l.product.unit}{short && <span className="ml-1 text-destructive">· yetersiz stok</span>}</div>
                   </TableCell>
                   <TableCell><Input type="number" min="0" step="any" aria-label="Miktar" value={l.quantity} onChange={update(l.key, "quantity")} /></TableCell>
