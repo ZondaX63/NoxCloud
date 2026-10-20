@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Plus, Search } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell } from "@/components/AppShell";
+import { useCompanyId } from "@/lib/company";
+import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, money } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export const Route = createFileRoute("/faturalar")({
+  head: () => ({
+    meta: [
+      { title: "Faturalar & Belgeler | NoxStock" },
+      { name: "description", content: "Alış ve satış faturaları, iadeler, siparişler ve teklifler." },
+      { property: "og:title", content: "Faturalar & Belgeler | NoxStock" },
+      { property: "og:description", content: "Alış ve satış faturaları, iadeler, siparişler ve teklifler." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: DocumentsRoute,
+});
+
+function DocumentsRoute() {
+  return (
+    <AppShell
+      title="Faturalar & Belgeler"
+      actions={
+        <>
+          <Button variant="outline" asChild><Link to="/faturalar/yeni" search={{ tur: "purchase_invoice" }}><Plus className="mr-1 h-4 w-4" />Alış faturası</Link></Button>
+          <Button asChild><Link to="/faturalar/yeni" search={{ tur: "sale_invoice" }}><Plus className="mr-1 h-4 w-4" />Satış faturası</Link></Button>
+        </>
+      }
+    >
+      <DocumentsPage />
+    </AppShell>
+  );
+}
+
+function DocumentsPage() {
+  const companyId = useCompanyId();
+  const [type, setType] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [q, setQ] = useState("");
+
+  const list = useQuery({
+    queryKey: ["documents", companyId, type, status, q],
+    queryFn: async () => {
+      let query = supabase
+        .from("documents")
+        .select("id, doc_number, type, status, doc_date, grand_total, currency, business_partners(name)")
+        .eq("company_id", companyId)
+        .order("doc_date", { ascending: false })
+        .limit(300);
+      if (type !== "all") query = query.eq("type", type as never);
+      if (status !== "all") query = query.eq("status", status as never);
+      const term = q.trim().replace(/[%,()]/g, "");
+      if (term) query = query.ilike("doc_number", `%${term}%`);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={type} onValueChange={setType}>
+          <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tüm belge türleri</SelectItem>
+            {Object.entries(DOC_TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tüm durumlar</SelectItem>
+            <SelectItem value="approved">Onaylı</SelectItem>
+            <SelectItem value="cancelled">İptal</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Belge no…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      </div>
+      <div className="rounded-xl border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Belge no</TableHead>
+              <TableHead>Tür</TableHead>
+              <TableHead>Cari</TableHead>
+              <TableHead>Tarih</TableHead>
+              <TableHead>Durum</TableHead>
+              <TableHead className="text-right">Tutar</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {list.data?.map((d) => (
+              <TableRow key={d.id}>
+                <TableCell>
+                  <Link to="/faturalar/$id" params={{ id: d.id }} className="font-mono text-sm font-medium hover:underline">{d.doc_number}</Link>
+                </TableCell>
+                <TableCell className="text-sm">{DOC_TYPE_LABEL[d.type] ?? d.type}</TableCell>
+                <TableCell className="text-sm">{d.business_partners?.name ?? "-"}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">{dateTime(d.doc_date)}</TableCell>
+                <TableCell>
+                  <Badge variant={d.status === "cancelled" ? "destructive" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>
+                </TableCell>
+                <TableCell className={`num text-right ${d.status === "cancelled" ? "line-through text-muted-foreground" : ""}`}>{money(d.grand_total, d.currency)}</TableCell>
+              </TableRow>
+            ))}
+            {list.data?.length === 0 && (
+              <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Henüz belge yok.</TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}

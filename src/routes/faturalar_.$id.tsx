@@ -1,0 +1,167 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Printer, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell } from "@/components/AppShell";
+import { useCompany } from "@/lib/company";
+import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export const Route = createFileRoute("/faturalar_/$id")({
+  head: () => ({
+    meta: [
+      { title: "Belge Detayı | NoxStock" },
+      { name: "description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
+      { property: "og:title", content: "Belge Detayı | NoxStock" },
+      { property: "og:description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: DocDetailRoute,
+});
+
+function DocDetailRoute() {
+  return (
+    <AppShell
+      title="Belge Detayı"
+      actions={
+        <>
+          <Button variant="ghost" asChild><Link to="/faturalar"><ArrowLeft className="mr-1 h-4 w-4" />Listeye dön</Link></Button>
+          <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Yazdır / PDF</Button>
+        </>
+      }
+    >
+      <DocDetail />
+    </AppShell>
+  );
+}
+
+function DocDetail() {
+  const { id } = Route.useParams();
+  const { companyName, role } = useCompany();
+  const qc = useQueryClient();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const doc = useQuery({
+    queryKey: ["document", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("documents")
+        .select("*, business_partners(name, tax_number, tax_office, address, phone), document_items(*), companies(name, tax_number, tax_office)")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  async function cancel() {
+    setBusy(true);
+    const { error } = await supabase.rpc("document_cancel", { _document_id: id, _reason: reason });
+    setBusy(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success("Belge iptal edildi; stok ve cari etkisi geri alındı");
+    setCancelOpen(false);
+    qc.invalidateQueries();
+  }
+
+  if (doc.isLoading) return <p className="text-muted-foreground">Yükleniyor…</p>;
+  const d = doc.data;
+  if (!d) return <p className="text-muted-foreground">Belge bulunamadı.</p>;
+  const p = d.business_partners;
+  const c = d.companies;
+  const canCancel = d.status !== "cancelled" && (role === "owner" || role === "admin");
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      {canCancel && (
+        <div className="flex justify-end print:hidden">
+          <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button>
+        </div>
+      )}
+      <div className="rounded-xl border bg-card p-8 print:border-0 print:p-0">
+        <div className="flex flex-wrap items-start justify-between gap-6 border-b pb-6">
+          <div>
+            <div className="text-lg font-semibold">{c?.name ?? companyName}</div>
+            <div className="text-xs text-muted-foreground">{[c?.tax_office, c?.tax_number].filter(Boolean).join(" · ")}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">{DOC_TYPE_LABEL[d.type] ?? d.type}</div>
+            <div className="font-mono text-xl font-semibold">{d.doc_number}</div>
+            <Badge className="mt-1" variant={d.status === "cancelled" ? "destructive" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>
+          </div>
+        </div>
+        <div className="grid gap-6 border-b py-6 sm:grid-cols-2">
+          <div>
+            <div className="text-xs text-muted-foreground">Cari</div>
+            <div className="font-medium">{p?.name ?? "-"}</div>
+            <div className="text-xs text-muted-foreground">{[p?.tax_office, p?.tax_number].filter(Boolean).join(" · ")}</div>
+            <div className="text-xs text-muted-foreground">{p?.address}</div>
+          </div>
+          <div className="text-sm sm:text-right">
+            <div><span className="text-muted-foreground">Tarih: </span>{dateTime(d.doc_date)}</div>
+            {d.due_date && <div><span className="text-muted-foreground">Vade: </span>{dateTime(d.due_date)}</div>}
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Ürün</TableHead>
+              <TableHead className="text-right">Miktar</TableHead>
+              <TableHead className="text-right">Birim fiyat</TableHead>
+              <TableHead className="text-right">İsk.</TableHead>
+              <TableHead className="text-right">KDV</TableHead>
+              <TableHead className="text-right">Tutar</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {d.document_items.map((it) => (
+              <TableRow key={it.id}>
+                <TableCell><div className="text-sm">{it.product_name_snapshot}</div><div className="font-mono text-xs text-muted-foreground">{it.product_sku_snapshot}</div></TableCell>
+                <TableCell className="num text-right">{qty(it.quantity)} {it.product_unit_snapshot}</TableCell>
+                <TableCell className="num text-right">{money(it.unit_price, d.currency)}</TableCell>
+                <TableCell className="num text-right">%{Number(it.discount_rate)}</TableCell>
+                <TableCell className="num text-right">%{Number(it.vat_rate)}</TableCell>
+                <TableCell className="num text-right">{money(it.total, d.currency)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <div className="mt-6 flex justify-end">
+          <div className="w-64 space-y-1 text-sm">
+            <Row label="Ara toplam" value={money(d.subtotal, d.currency)} />
+            <Row label="İskonto" value={`- ${money(d.discount_total, d.currency)}`} />
+            <Row label="KDV" value={money(d.vat_total, d.currency)} />
+            <div className="flex justify-between border-t pt-2 text-base font-semibold"><span>Genel toplam</span><span className="num">{money(d.grand_total, d.currency)}</span></div>
+          </div>
+        </div>
+        {d.description && <p className="mt-6 border-t pt-4 text-sm text-muted-foreground">{d.description}</p>}
+      </div>
+
+      <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Belgeyi iptal et</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Stok hareketleri ve cari bakiyesi geri alınır. Bu işlem geri döndürülemez.</p>
+          <Input placeholder="İptal nedeni" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCancelOpen(false)}>Vazgeç</Button>
+            <Button variant="destructive" disabled={busy || !reason.trim()} onClick={cancel}>İptal et</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span className="num">{value}</span></div>;
+}
