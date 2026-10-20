@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText } from "lucide-react";
+import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +17,11 @@ const NAV = [
   { to: "/faturalar", label: "Faturalar & Belgeler", icon: FileText },
   { to: "/cariler", label: "Cari Hesaplar", icon: Users },
   { to: "/kasa-banka", label: "Kasa & Banka", icon: Wallet },
+  { to: "/tahsilatlar", label: "Tahsilat & Ödeme", icon: CreditCard },
+  { to: "/cek-senet", label: "Çek & Senet", icon: Receipt },
+  { to: "/pos", label: "POS Satış", icon: CreditCard },
+  { to: "/raporlar", label: "Kâr & Zarar", icon: ChartNoAxesCombined },
+  { to: "/kullanicilar", label: "Kullanıcı Yetkileri", icon: Shield },
 ] as const;
 
 function FullScreenLoader() {

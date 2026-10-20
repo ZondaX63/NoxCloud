@@ -312,6 +312,7 @@ export type Database = {
       document_items: {
         Row: {
           company_id: string
+          cost_unit_try: number | null
           created_at: string
           discount_rate: number
           document_id: string
@@ -330,6 +331,7 @@ export type Database = {
         }
         Insert: {
           company_id: string
+          cost_unit_try?: number | null
           created_at?: string
           discount_rate?: number
           document_id: string
@@ -348,6 +350,7 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          cost_unit_try?: number | null
           created_at?: string
           discount_rate?: number
           document_id?: string
@@ -511,6 +514,76 @@ export type Database = {
           source?: string
         }
         Relationships: []
+      }
+      payment_instruments: {
+        Row: {
+          amount: number
+          bank: string | null
+          company_id: string
+          created_at: string
+          direction: string
+          document_id: string
+          due_date: string
+          id: string
+          kind: string
+          operation_key: string
+          reference: string
+          status: string
+          transaction_id: string | null
+        }
+        Insert: {
+          amount: number
+          bank?: string | null
+          company_id: string
+          created_at?: string
+          direction: string
+          document_id: string
+          due_date: string
+          id?: string
+          kind: string
+          operation_key: string
+          reference: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number
+          bank?: string | null
+          company_id?: string
+          created_at?: string
+          direction?: string
+          document_id?: string
+          due_date?: string
+          id?: string
+          kind?: string
+          operation_key?: string
+          reference?: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_instruments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_instruments_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_instruments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "account_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       product_oem_codes: {
         Row: {
@@ -724,6 +797,27 @@ export type Database = {
         }
         Returns: string
       }
+      company_member_list: {
+        Args: { _company_id: string }
+        Returns: {
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["company_role"]
+          user_id: string
+        }[]
+      }
+      company_member_remove: {
+        Args: { _company_id: string; _user_id: string }
+        Returns: undefined
+      }
+      company_member_save: {
+        Args: {
+          _company_id: string
+          _email: string
+          _role: Database["public"]["Enums"]["company_role"]
+        }
+        Returns: undefined
+      }
       create_company: {
         Args: { _name: string; _tax_number?: string; _tax_office?: string }
         Returns: string
@@ -746,6 +840,16 @@ export type Database = {
         }
         Returns: string
       }
+      document_pay: {
+        Args: {
+          _account_id: string
+          _amount: number
+          _description?: string
+          _document_id: string
+          _operation_key: string
+        }
+        Returns: string
+      }
       fx_rate_on: { Args: { _at: string; _currency: string }; Returns: number }
       has_company_role: {
         Args: {
@@ -754,7 +858,42 @@ export type Database = {
         }
         Returns: boolean
       }
+      instrument_action: {
+        Args: {
+          _account_id?: string
+          _action: string
+          _id: string
+          _operation_key?: string
+        }
+        Returns: undefined
+      }
+      instrument_create: {
+        Args: {
+          _amount: number
+          _bank: string
+          _document_id: string
+          _due_date: string
+          _kind: string
+          _operation_key: string
+          _reference: string
+        }
+        Returns: string
+      }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
+      pos_checkout: {
+        Args: {
+          _account_id: string
+          _company_id: string
+          _items: Json
+          _operation_key: string
+          _partner_id: string
+        }
+        Returns: string
+      }
+      profit_report: {
+        Args: { _company_id: string; _from: string; _to: string }
+        Returns: Json
+      }
       search_products: {
         Args: { _company_id: string; _q: string }
         Returns: {

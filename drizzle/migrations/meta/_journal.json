@@ -29,6 +29,20 @@
       "when": 1792516967365,
       "tag": "0003_fx_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792522299953,
+      "tag": "0004_payments_pos_instruments_reports_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792522618743,
+      "tag": "0005_settlement_cancellation_guards",
+      "breakpoints": true
     }
   ]
 }

@@ -18,3 +18,7 @@
 - Documents are created and approved in one call via `document_create` (server recomputes totals, moves stock, updates partner balance) and reversed via `document_cancel`; approved documents are immutable to clients. Why: invoice, stock and cari effects must commit atomically.
 - `supabase/tests/document_rules_check.py` exercises the invoice/stock/cari rules against the live backend.
 - FX rates live in a global `exchange_rates` table written only by the server (`src/lib/fx.server.ts`, via the cron route `/api/public/jobs/fx-rates` or the authenticated `refreshRatesNow` server fn); a BEFORE INSERT trigger on `document_items` freezes the product's FX rate onto each line. Why: invoices must not change when rates move.
+- Invoice settlement and POS use database RPCs; payment cancellation restores invoice and partner balances through a trigger. Why: cash, stock and receivables must stay atomic and retry-safe.
+- Instruments affect cash and invoice balances only on settlement, through document_pay. Why: receiving a cheque is not receiving cash.
+- Profit uses frozen line cost based on the latest prior purchase or the product-card cost converted on document date; historical missing costs remain flagged. Why: later price edits must not rewrite profit history; this is an estimated management report, not statutory accounting.
+- Membership management uses owner-only database RPCs and preserves owners; admin/member assignments stay in company_members. Why: browser state must never grant access.

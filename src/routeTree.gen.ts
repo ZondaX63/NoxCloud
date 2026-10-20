@@ -12,8 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CarilerRouteImport } from './routes/cariler'
+import { Route as CekSenetRouteImport } from './routes/cek-senet'
 import { Route as FaturalarRouteImport } from './routes/faturalar'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
+import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
+import { Route as PosRouteImport } from './routes/pos'
+import { Route as RaporlarRouteImport } from './routes/raporlar'
+import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
 import { Route as UrunlerRouteImport } from './routes/urunler'
 import { Route as FaturalarIdRouteImport } from './routes/faturalar_.$id'
 import { Route as FaturalarYeniRouteImport } from './routes/faturalar_.yeni'
@@ -34,6 +39,11 @@ const CarilerRoute = CarilerRouteImport.update({
   path: '/cariler',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CekSenetRoute = CekSenetRouteImport.update({
+  id: '/cek-senet',
+  path: '/cek-senet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaturalarRoute = FaturalarRouteImport.update({
   id: '/faturalar',
   path: '/faturalar',
@@ -42,6 +52,26 @@ const FaturalarRoute = FaturalarRouteImport.update({
 const KasaBankaRoute = KasaBankaRouteImport.update({
   id: '/kasa-banka',
   path: '/kasa-banka',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KullanicilarRoute = KullanicilarRouteImport.update({
+  id: '/kullanicilar',
+  path: '/kullanicilar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PosRoute = PosRouteImport.update({
+  id: '/pos',
+  path: '/pos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RaporlarRoute = RaporlarRouteImport.update({
+  id: '/raporlar',
+  path: '/raporlar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TahsilatlarRoute = TahsilatlarRouteImport.update({
+  id: '/tahsilatlar',
+  path: '/tahsilatlar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UrunlerRoute = UrunlerRouteImport.update({
@@ -69,8 +99,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cariler': typeof CarilerRoute
+  '/cek-senet': typeof CekSenetRoute
   '/faturalar': typeof FaturalarRoute
   '/kasa-banka': typeof KasaBankaRoute
+  '/kullanicilar': typeof KullanicilarRoute
+  '/pos': typeof PosRoute
+  '/raporlar': typeof RaporlarRoute
+  '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
@@ -80,8 +115,13 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cariler': typeof CarilerRoute
+  '/cek-senet': typeof CekSenetRoute
   '/faturalar': typeof FaturalarRoute
   '/kasa-banka': typeof KasaBankaRoute
+  '/kullanicilar': typeof KullanicilarRoute
+  '/pos': typeof PosRoute
+  '/raporlar': typeof RaporlarRoute
+  '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
@@ -92,8 +132,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cariler': typeof CarilerRoute
+  '/cek-senet': typeof CekSenetRoute
   '/faturalar': typeof FaturalarRoute
   '/kasa-banka': typeof KasaBankaRoute
+  '/kullanicilar': typeof KullanicilarRoute
+  '/pos': typeof PosRoute
+  '/raporlar': typeof RaporlarRoute
+  '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
   '/faturalar_/$id': typeof FaturalarIdRoute
   '/faturalar_/yeni': typeof FaturalarYeniRoute
@@ -105,8 +150,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cariler'
+    | '/cek-senet'
     | '/faturalar'
     | '/kasa-banka'
+    | '/kullanicilar'
+    | '/pos'
+    | '/raporlar'
+    | '/tahsilatlar'
     | '/urunler'
     | '/faturalar/$id'
     | '/faturalar/yeni'
@@ -116,8 +166,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cariler'
+    | '/cek-senet'
     | '/faturalar'
     | '/kasa-banka'
+    | '/kullanicilar'
+    | '/pos'
+    | '/raporlar'
+    | '/tahsilatlar'
     | '/urunler'
     | '/faturalar/$id'
     | '/faturalar/yeni'
@@ -127,8 +182,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cariler'
+    | '/cek-senet'
     | '/faturalar'
     | '/kasa-banka'
+    | '/kullanicilar'
+    | '/pos'
+    | '/raporlar'
+    | '/tahsilatlar'
     | '/urunler'
     | '/faturalar_/$id'
     | '/faturalar_/yeni'
@@ -139,8 +199,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   CarilerRoute: typeof CarilerRoute
+  CekSenetRoute: typeof CekSenetRoute
   FaturalarRoute: typeof FaturalarRoute
   KasaBankaRoute: typeof KasaBankaRoute
+  KullanicilarRoute: typeof KullanicilarRoute
+  PosRoute: typeof PosRoute
+  RaporlarRoute: typeof RaporlarRoute
+  TahsilatlarRoute: typeof TahsilatlarRoute
   UrunlerRoute: typeof UrunlerRoute
   FaturalarIdRoute: typeof FaturalarIdRoute
   FaturalarYeniRoute: typeof FaturalarYeniRoute
@@ -170,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarilerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cek-senet': {
+      id: '/cek-senet'
+      path: '/cek-senet'
+      fullPath: '/cek-senet'
+      preLoaderRoute: typeof CekSenetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faturalar': {
       id: '/faturalar'
       path: '/faturalar'
@@ -182,6 +254,34 @@ declare module '@tanstack/react-router' {
       path: '/kasa-banka'
       fullPath: '/kasa-banka'
       preLoaderRoute: typeof KasaBankaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kullanicilar': {
+      id: '/kullanicilar'
+      path: '/kullanicilar'
+      fullPath: '/kullanicilar'
+      preLoaderRoute: typeof KullanicilarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos': {
+      id: '/pos'
+      path: '/pos'
+      fullPath: '/pos'
+      preLoaderRoute: typeof PosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/raporlar': {
+      id: '/raporlar'
+      path: '/raporlar'
+      fullPath: '/raporlar'
+      preLoaderRoute: typeof RaporlarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tahsilatlar': {
+      id: '/tahsilatlar'
+      path: '/tahsilatlar'
+      fullPath: '/tahsilatlar'
+      preLoaderRoute: typeof TahsilatlarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/urunler': {
@@ -219,8 +319,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   CarilerRoute: CarilerRoute,
+  CekSenetRoute: CekSenetRoute,
   FaturalarRoute: FaturalarRoute,
   KasaBankaRoute: KasaBankaRoute,
+  KullanicilarRoute: KullanicilarRoute,
+  PosRoute: PosRoute,
+  RaporlarRoute: RaporlarRoute,
+  TahsilatlarRoute: TahsilatlarRoute,
   UrunlerRoute: UrunlerRoute,
   FaturalarIdRoute: FaturalarIdRoute,
   FaturalarYeniRoute: FaturalarYeniRoute,

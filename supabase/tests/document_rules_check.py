@@ -2,7 +2,7 @@
 import json, os, requests, uuid
 env = dict(l.strip().split("=",1) for l in open("/dev-server/.env") if l.startswith("VITE_SUPABASE"))
 URL = env["VITE_SUPABASE_URL"].strip('"'); KEY = env["VITE_SUPABASE_PUBLISHABLE_KEY"].strip('"')
-tok = json.load(open(os.path.expanduser("~/.cache/lovable-auth/session.json")))["session"]["access_token"]
+tok = (json.loads(os.environ["LOVABLE_BROWSER_SUPABASE_SESSION_JSON"]) if os.environ.get("LOVABLE_BROWSER_AUTH_STATUS") == "injected" else json.load(open(os.path.expanduser("~/.cache/lovable-auth/session.json")))["session"])["access_token"]
 H = {"apikey": KEY, "Authorization": f"Bearer {tok}", "content-type": "application/json", "Prefer": "return=representation"}
 def rpc(n, **a):
     r = requests.post(f"{URL}/rest/v1/rpc/{n}", headers=H, json=a); return r.status_code, r.json() if r.text else None

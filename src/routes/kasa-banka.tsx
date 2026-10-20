@@ -26,6 +26,8 @@ export const Route = createFileRoute("/kasa-banka")({
       { name: "description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
       { property: "og:title", content: "Kasa & Banka | NoxStock" },
       { property: "og:description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AccountsRoute,
@@ -55,6 +57,7 @@ function useInvalidateMoney() {
   const companyId = useCompanyId();
   return () => {
     for (const k of ["accounts", "account-tx", "recent-tx"]) qc.invalidateQueries({ queryKey: [k, companyId] });
+    qc.invalidateQueries();
   };
 }
 
