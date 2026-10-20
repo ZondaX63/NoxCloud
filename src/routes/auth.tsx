@@ -17,6 +17,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "NoxStock hesabınıza giriş yapın veya yeni hesap oluşturun." },
       { property: "og:title", content: "Giriş | NoxStock" },
       { property: "og:description", content: "NoxStock hesabınıza giriş yapın veya yeni hesap oluşturun." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

@@ -26,6 +26,8 @@ export const Route = createFileRoute("/cariler")({
       { name: "description", content: "Müşteri ve tedarikçi bakiyeleri, kredi limitleri ve iskonto kademeleri." },
       { property: "og:title", content: "Cari Hesaplar | NoxStock" },
       { property: "og:description", content: "Müşteri ve tedarikçi bakiyeleri, kredi limitleri ve iskonto kademeleri." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PartnersRoute,

@@ -26,6 +26,8 @@ export const Route = createFileRoute("/urunler")({
       { name: "description", content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin." },
       { property: "og:title", content: "Ürün & Stok | NoxStock" },
       { property: "og:description", content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ProductsRoute,

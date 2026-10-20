@@ -16,6 +16,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda." },
       { property: "og:title", content: "NoxStock — Stok, cari ve kasa yönetimi" },
       { property: "og:description", content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: () => (

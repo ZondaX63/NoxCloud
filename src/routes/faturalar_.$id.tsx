@@ -5,6 +5,7 @@ import { ArrowLeft, Printer, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
+import { PaymentDialog } from "@/components/PaymentDialog";
 import { useCompany } from "@/lib/company";
 import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ function DocDetail() {
   const { companyName, role } = useCompany();
   const qc = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -79,10 +81,12 @@ function DocDetail() {
   if (!d) return <p className="text-muted-foreground">Belge bulunamadı.</p>;
   const p = d.business_partners;
   const c = d.companies;
-  const canCancel = d.status !== "cancelled" && (role === "owner" || role === "admin");
+  const canCancel = d.status !== "cancelled" && Number(d.paid_amount) === 0 && (role === "owner" || role === "admin");
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
+      {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 print:hidden"><div className="text-sm">Ödenen: <span className="num">{money(d.paid_amount)}</span> · Kalan: <span className="num">{money(Number(d.grand_total) - Number(d.paid_amount))}</span></div>{["approved", "partially_paid"].includes(d.status) && Number(d.grand_total) > Number(d.paid_amount) && <Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button>}</div>}
+      {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (
         <div className="flex justify-end print:hidden">
           <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button>

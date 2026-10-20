@@ -61,6 +61,7 @@ export const STOCK_TYPE_LABEL: Record<string, string> = {
 export const TX_INFLOW = new Set(["opening", "income", "transfer_in", "collection"]);
 
 export const DOC_TYPE_LABEL: Record<string, string> = {
+  pos_sale: "POS Satışı",
   sale_invoice: "Satış Faturası",
   purchase_invoice: "Alış Faturası",
   sales_return: "Satış İade Faturası",
