@@ -15,7 +15,7 @@ export function RatesBar() {
   const qc = useQueryClient();
   const refresh = useServerFn(refreshRatesNow);
   const [busy, setBusy] = useState(false);
-  const date = rates.data?.USD?.date ?? rates.data?.EUR?.date;
+  const date = rates.data?.["USD"]?.date ?? rates.data?.["EUR"]?.date;
 
   async function run() {
     setBusy(true);
