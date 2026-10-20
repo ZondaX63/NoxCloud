@@ -15,6 +15,13 @@
       "when": 1792515749755,
       "tag": "0001_lock_balance_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792516700734,
+      "tag": "0002_documents_posting",
+      "breakpoints": true
     }
   ]
 }
