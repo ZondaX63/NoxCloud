@@ -356,6 +356,38 @@ export type Database = {
           },
         ]
       }
+      company_member_permissions: {
+        Row: {
+          company_id: string
+          permissions: string[]
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          permissions?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          permissions?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_member_permissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_members: {
         Row: {
           company_id: string
@@ -1601,6 +1633,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      company_member_permissions_list: {
+        Args: { _company_id: string }
+        Returns: {
+          customized: boolean
+          permissions: string[]
+          user_id: string
+        }[]
+      }
+      company_member_permissions_set: {
+        Args: { _company_id: string; _permissions: string[]; _user_id: string }
+        Returns: undefined
+      }
       company_member_remove: {
         Args: { _company_id: string; _user_id: string }
         Returns: undefined
@@ -1618,6 +1662,10 @@ export type Database = {
         Returns: string
       }
       default_doc_prefix: { Args: { _type: string }; Returns: string }
+      default_role_permissions: {
+        Args: { _role: Database["public"]["Enums"]["company_role"] }
+        Returns: string[]
+      }
       delivery_note_create: {
         Args: {
           _address: string
@@ -1666,6 +1714,10 @@ export type Database = {
         Returns: string
       }
       fx_rate_on: { Args: { _at: string; _currency: string }; Returns: number }
+      has_company_permission: {
+        Args: { _company_id: string; _permission: string }
+        Returns: boolean
+      }
       has_company_role: {
         Args: {
           _company_id: string
@@ -1712,6 +1764,14 @@ export type Database = {
         Returns: string
       }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
+      member_permissions: {
+        Args: { _company_id: string; _user_id: string }
+        Returns: string[]
+      }
+      my_company_permissions: {
+        Args: { _company_id: string }
+        Returns: string[]
+      }
       next_document_number: {
         Args: { _at: string; _company_id: string; _type: string }
         Returns: string
@@ -1746,6 +1806,7 @@ export type Database = {
         }
         Returns: string
       }
+      permission_catalog: { Args: never; Returns: string[] }
       platform_enter_company: {
         Args: { _company_id: string }
         Returns: undefined
