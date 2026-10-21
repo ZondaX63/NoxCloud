@@ -13,23 +13,48 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
-import { ProductDialog } from '@/components/products/ProductDialog';
-import { CatalogDialog } from '@/components/products/CatalogDialog';
-import { ProductExcel } from '@/components/products/ProductExcel';
-import { productPricing } from '@/lib/product-pricing';
+import { ProductDialog } from "@/components/products/ProductDialog";
+import { CatalogDialog } from "@/components/products/CatalogDialog";
+import { ProductExcel } from "@/components/products/ProductExcel";
+import { productPricing } from "@/lib/product-pricing";
 type Product = Tables<"products">;
 
 export const Route = createFileRoute("/urunler")({
   head: () => ({
     meta: [
       { title: "Ürün & Stok | NoxStock" },
-      { name: "description", content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin." },
+      {
+        name: "description",
+        content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin.",
+      },
       { property: "og:title", content: "Ürün & Stok | NoxStock" },
-      { property: "og:description", content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin." },
+      {
+        property: "og:description",
+        content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -40,13 +65,27 @@ export const Route = createFileRoute("/urunler")({
 function ProductsRoute() {
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   return (
-    <AppShell title="Ürün & Stok" actions={<Button onClick={() => setEditing("new")}><Plus className="mr-1 h-4 w-4" />Yeni ürün</Button>}>
+    <AppShell
+      title="Ürün & Stok"
+      actions={
+        <Button onClick={() => setEditing("new")}>
+          <Plus className="mr-1 h-4 w-4" />
+          Yeni ürün
+        </Button>
+      }
+    >
       <ProductsPage editing={editing} setEditing={setEditing} />
     </AppShell>
   );
 }
 
-function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null; setEditing: (p: Product | "new" | null) => void }) {
+function ProductsPage({
+  editing,
+  setEditing,
+}: {
+  editing: Product | "new" | null;
+  setEditing: (p: Product | "new" | null) => void;
+}) {
   const companyId = useCompanyId();
   const [q, setQ] = useState("");
   const [adjusting, setAdjusting] = useState<Product | null>(null);
@@ -58,31 +97,347 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
   const rates = useLatestRates();
-  const list = useQuery({queryKey:["product-catalog",companyId],queryFn:async()=>{
-    const rows:Product[]=[];
-    for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("products").select("*").eq("company_id",companyId).order("id").range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}
-    return rows;
-  }});
-  const codes=useQuery({queryKey:["product-list-codes",companyId],queryFn:async()=>{const rows:{product_id:string;code:string}[]=[];for(const table of ["product_oem_codes","product_cross_codes"] as const){for(let offset=0;;offset+=1000){const {data,error}=await supabase.from(table).select("product_id,code").eq("company_id",companyId).order("id").range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}}return rows;}});
-  const products=list.data??[];
-  const prices=new Map(products.map(p=>[p.id,productPricing(p,rates.data)]));
-  const low=(p:Product)=>Number(p.quantity)<=Number(p.critical_stock_level);
-  const visible=products.filter(p=>{
-    const price=prices.get(p.id); const query=q.trim().toLocaleLowerCase('tr-TR'); const norm=q.replace(/[^a-zA-Z0-9]/g,'').toUpperCase();
-    const matches=!query||[p.name,p.sku,p.barcode??''].some(x=>x.toLocaleLowerCase('tr-TR').includes(query))||!!norm&&codes.data?.some(c=>c.product_id===p.id&&c.code.replace(/[^a-zA-Z0-9]/g,'').toUpperCase().includes(norm));
-    return matches&&(brand==='all'||p.brand===brand)&&(category==='all'||p.category===category)&&(status==='all'||p.is_active===(status==='active'))&&(!min||price?.sale!==null&&Number(price?.sale)>=Number(min))&&(!max||price?.sale!==null&&Number(price?.sale)<=Number(max))&&(tab==='all'||tab==='auto'&&p.pricing_mode==='auto'||tab==='manual'&&p.pricing_mode==='manual'||tab==='nocost'&&Number(p.purchase_price)===0||tab==='incomplete'&&(!p.barcode||!p.brand||!p.category)||tab==='low'&&low(p));
+  const list = useQuery({
+    queryKey: ["product-catalog", companyId],
+    queryFn: async () => {
+      const rows: Product[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error } = await supabase
+          .from("products")
+          .select("*")
+          .eq("company_id", companyId)
+          .order("id")
+          .range(offset, offset + 999);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 1000) break;
+      }
+      return rows;
+    },
   });
-  const values=[{label:'Toplam ürün',value:String(products.length)},{label:'Otomatik fiyatlı',value:String(products.filter(p=>p.pricing_mode==='auto').length)},{label:'Maliyet bilgisi olmayan',value:String(products.filter(p=>!Number(p.purchase_price)).length)},{label:'Kritik / sıfır stok',value:String(products.filter(low).length)},{label:'Tahmini stok değeri',value:rates.isLoading?'…':money(products.reduce((v,p)=>v+(prices.get(p.id)?.cost??0)*Number(p.quantity),0))},{label:'Potansiyel satış tutarı',value:rates.isLoading?'…':money(products.reduce((v,p)=>v+(prices.get(p.id)?.sale??0)*Number(p.quantity),0))}];
-  return <div className="space-y-5">
-    <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={()=>setCatalogOpen(true)}><Tags className="size-4"/>Marka & Kategori</Button><ProductExcel products={products}/></div>
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">{values.map(x=><div key={x.label} className="rounded-lg border bg-card p-4"><div className="text-xs text-muted-foreground">{x.label}</div><div className="num mt-2 break-words text-lg font-semibold">{list.isLoading?'…':x.value}</div></div>)}</div>
-    {products.some(p=>prices.get(p.id)?.cost===null||prices.get(p.id)?.sale===null)&&<p role="alert" className="text-sm text-warning">Kur bulunamayan ürünler değer toplamlarına dahil edilmedi.</p>}
-    <div className="flex flex-wrap gap-1 border-b pb-2">{[['all','Tümü'],['auto','Otomatik fiyatlı'],['manual','Manuel fiyatlı'],['nocost','Maliyeti olmayan'],['incomplete','Eksik bilgili'],['low','Stok uyarısı']].map(([v,l])=><Button key={v} variant={tab===v?'secondary':'ghost'} size="sm" onClick={()=>setTab(v??'all')}>{l}</Button>)}</div>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><div className="relative xl:col-span-2"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Ürün ara" className="pl-9" placeholder="Ad, SKU, barkod veya OEM…" value={q} onChange={e=>setQ(e.target.value)}/></div>{[['Marka',brand,setBrand,products.map(p=>p.brand)],['Kategori',category,setCategory,products.map(p=>p.category)]] .map(([label,value,setter,items])=><Select key={String(label)} value={String(value)} onValueChange={setter as (v:string)=>void}><SelectTrigger aria-label={String(label)}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm {String(label).toLocaleLowerCase('tr-TR')}lar</SelectItem>{Array.from(new Set(items as (string|null)[])).filter((x):x is string=>!!x).sort().map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>)}<Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Durum"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm durumlar</SelectItem><SelectItem value="active">Aktif</SelectItem><SelectItem value="inactive">Pasif</SelectItem></SelectContent></Select><div className="flex gap-2"><Input aria-label="En düşük fiyat" placeholder="Min ₺" type="number" min="0" value={min} onChange={e=>setMin(e.target.value)}/><Input aria-label="En yüksek fiyat" placeholder="Maks ₺" type="number" min="0" value={max} onChange={e=>setMax(e.target.value)}/></div></div>
-    {(list.error||codes.error||rates.error)&&<p role="alert" className="text-destructive">{errMsg(list.error||codes.error||rates.error)}</p>}
-    <div className="rounded-lg border bg-card"><Table><TableHeader><TableRow><TableHead>Ürün</TableHead><TableHead className="text-right">Stok</TableHead><TableHead className="text-right">Satış fiyatı</TableHead><TableHead className="text-right">Maliyet</TableHead><TableHead className="text-right">Kâr</TableHead><TableHead>Durum</TableHead><TableHead/></TableRow></TableHeader><TableBody>{visible.map(p=>{const price=prices.get(p.id);const oem=codes.data?.filter(c=>c.product_id===p.id).map(c=>c.code);return <TableRow key={p.id}><TableCell className="min-w-52"><div className="font-medium">{p.name}</div><div className="num text-xs text-muted-foreground">{p.sku}{p.barcode&&` · ${p.barcode}`}</div><div className="text-xs text-muted-foreground">{[p.brand,p.category,p.shelf_location].filter(Boolean).join(' · ')}</div>{!!oem?.length&&<div className="num mt-1 max-w-72 truncate text-xs text-muted-foreground" title={oem.join(' · ')}>OEM: {oem.join(' · ')}</div>}</TableCell><TableCell className="whitespace-nowrap text-right"><div className={`num ${low(p)?'text-destructive':''}`}>{qty(p.quantity)} {p.unit}</div><div className="text-xs text-muted-foreground">{low(p)?'Kritik stok':'Normal stok'}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className="num">{price?.sale===null?'Kur yok':money(price?.sale)}</div><div className="text-xs text-muted-foreground">{p.pricing_mode==='auto'?`Maliyet × (1 + %${p.target_profit_percent})`:'Manuel kart fiyatı'} · KDV %{p.vat_rate}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className="num">{price?.cost===null?'Kur yok':money(price?.cost)}</div><div className="text-xs text-muted-foreground">Referans maliyet · {p.cost_currency}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className={`num ${(price?.profit??0)<0?'text-destructive':'text-success'}`}>{price?.profit==null?'—':money(price.profit)}</div><div className="num text-xs text-muted-foreground">{price?.markup==null?'—':`%${price.markup.toFixed(2)} / maliyet`}</div></TableCell><TableCell><Badge variant={p.pricing_mode==='auto'?'secondary':'outline'}>{p.pricing_mode==='auto'?'Otomatik fiyat':'Manuel fiyat'}</Badge>{!p.is_active&&<Badge variant="outline">Pasif</Badge>}</TableCell><TableCell className="whitespace-nowrap"><Button size="icon" variant="ghost" aria-label={`${p.name} stok hareketi`} onClick={()=>setAdjusting(p)}><ArrowUpDown className="size-4"/></Button><Button size="icon" variant="ghost" aria-label={`${p.name} düzenle`} onClick={()=>setEditing(p)}><Pencil className="size-4"/></Button></TableCell></TableRow>;})}{!visible.length&&<TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">{list.isLoading?'Ürünler yükleniyor…':q?'Eşleşen ürün yok.':'Ürün bulunamadı.'}</TableCell></TableRow>}</TableBody></Table></div><div className="text-xs text-muted-foreground">{visible.length} / {products.length} ürün</div>
-    {editing&&<ProductDialog product={editing==='new'?null:editing} onClose={()=>setEditing(null)}/>}{adjusting&&<StockDialog product={adjusting} onClose={()=>setAdjusting(null)}/>}{catalogOpen&&<CatalogDialog onClose={()=>setCatalogOpen(false)}/>}
-  </div>;
+  const codes = useQuery({
+    queryKey: ["product-list-codes", companyId],
+    queryFn: async () => {
+      const rows: { product_id: string; code: string }[] = [];
+      for (const table of ["product_oem_codes", "product_cross_codes"] as const) {
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await supabase
+            .from(table)
+            .select("product_id,code")
+            .eq("company_id", companyId)
+            .order("id")
+            .range(offset, offset + 999);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
+      }
+      return rows;
+    },
+  });
+  const products = list.data ?? [];
+  const prices = new Map(products.map((p) => [p.id, productPricing(p, rates.data)]));
+  const low = (p: Product) => Number(p.quantity) <= Number(p.critical_stock_level);
+  const visible = products.filter((p) => {
+    const price = prices.get(p.id);
+    const query = q.trim().toLocaleLowerCase("tr-TR");
+    const norm = q.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    const matches =
+      !query ||
+      [p.name, p.sku, p.barcode ?? ""].some((x) => x.toLocaleLowerCase("tr-TR").includes(query)) ||
+      (!!norm &&
+        codes.data?.some(
+          (c) =>
+            c.product_id === p.id &&
+            c.code
+              .replace(/[^a-zA-Z0-9]/g, "")
+              .toUpperCase()
+              .includes(norm),
+        ));
+    return (
+      matches &&
+      (brand === "all" || p.brand === brand) &&
+      (category === "all" || p.category === category) &&
+      (status === "all" || p.is_active === (status === "active")) &&
+      (!min || (price?.sale !== null && Number(price?.sale) >= Number(min))) &&
+      (!max || (price?.sale !== null && Number(price?.sale) <= Number(max))) &&
+      (tab === "all" ||
+        (tab === "auto" && p.pricing_mode === "auto") ||
+        (tab === "manual" && p.pricing_mode === "manual") ||
+        (tab === "nocost" && Number(p.purchase_price) === 0) ||
+        (tab === "incomplete" && (!p.barcode || !p.brand || !p.category)) ||
+        (tab === "low" && low(p)))
+    );
+  });
+  const values = [
+    { label: "Toplam ürün", value: String(products.length) },
+    {
+      label: "Otomatik fiyatlı",
+      value: String(products.filter((p) => p.pricing_mode === "auto").length),
+    },
+    {
+      label: "Maliyet bilgisi olmayan",
+      value: String(products.filter((p) => !Number(p.purchase_price)).length),
+    },
+    { label: "Kritik / sıfır stok", value: String(products.filter(low).length) },
+    {
+      label: "Tahmini stok değeri",
+      value: rates.isLoading
+        ? "…"
+        : money(
+            products.reduce((v, p) => v + (prices.get(p.id)?.cost ?? 0) * Number(p.quantity), 0),
+          ),
+    },
+    {
+      label: "Potansiyel satış tutarı",
+      value: rates.isLoading
+        ? "…"
+        : money(
+            products.reduce((v, p) => v + (prices.get(p.id)?.sale ?? 0) * Number(p.quantity), 0),
+          ),
+    },
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={() => setCatalogOpen(true)}>
+          <Tags className="size-4" />
+          Marka & Kategori
+        </Button>
+        <ProductExcel products={products} />
+      </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">
+        {values.map((x) => (
+          <div key={x.label} className="rounded-lg border bg-card p-4">
+            <div className="text-xs text-muted-foreground">{x.label}</div>
+            <div className="num mt-2 break-words text-lg font-semibold">
+              {list.isLoading ? "…" : x.value}
+            </div>
+          </div>
+        ))}
+      </div>
+      {products.some((p) => prices.get(p.id)?.cost === null || prices.get(p.id)?.sale === null) && (
+        <p role="alert" className="text-sm text-warning">
+          Kur bulunamayan ürünler değer toplamlarına dahil edilmedi.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-1 border-b pb-2">
+        {[
+          ["all", "Tümü"],
+          ["auto", "Otomatik fiyatlı"],
+          ["manual", "Manuel fiyatlı"],
+          ["nocost", "Maliyeti olmayan"],
+          ["incomplete", "Eksik bilgili"],
+          ["low", "Stok uyarısı"],
+        ].map(([v, l]) => (
+          <Button
+            key={v}
+            variant={tab === v ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setTab(v ?? "all")}
+          >
+            {l}
+          </Button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="relative xl:col-span-2">
+          <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <Input
+            aria-label="Ürün ara"
+            className="pl-9"
+            placeholder="Ad, SKU, barkod veya OEM…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        {[
+          ["Marka", brand, setBrand, products.map((p) => p.brand)],
+          ["Kategori", category, setCategory, products.map((p) => p.category)],
+        ].map(([label, value, setter, items]) => (
+          <Select
+            key={String(label)}
+            value={String(value)}
+            onValueChange={setter as (v: string) => void}
+          >
+            <SelectTrigger aria-label={String(label)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tüm {String(label).toLocaleLowerCase("tr-TR")}lar</SelectItem>
+              {Array.from(new Set(items as (string | null)[]))
+                .filter((x): x is string => !!x)
+                .sort()
+                .map((x) => (
+                  <SelectItem key={x} value={x}>
+                    {x}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        ))}
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger aria-label="Durum">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tüm durumlar</SelectItem>
+            <SelectItem value="active">Aktif</SelectItem>
+            <SelectItem value="inactive">Pasif</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="flex gap-2">
+          <Input
+            aria-label="En düşük fiyat"
+            placeholder="Min ₺"
+            type="number"
+            min="0"
+            value={min}
+            onChange={(e) => setMin(e.target.value)}
+          />
+          <Input
+            aria-label="En yüksek fiyat"
+            placeholder="Maks ₺"
+            type="number"
+            min="0"
+            value={max}
+            onChange={(e) => setMax(e.target.value)}
+          />
+        </div>
+      </div>
+      {(list.error || codes.error || rates.error) && (
+        <p role="alert" className="text-destructive">
+          {errMsg(list.error || codes.error || rates.error)}
+        </p>
+      )}
+      <div className="rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Ürün</TableHead>
+              <TableHead className="text-right">Stok</TableHead>
+              <TableHead className="text-right">Satış fiyatı</TableHead>
+              <TableHead className="text-right">Maliyet</TableHead>
+              <TableHead className="text-right">Kâr</TableHead>
+              <TableHead>Durum</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visible.map((p) => {
+              const price = prices.get(p.id);
+              const oem = codes.data?.filter((c) => c.product_id === p.id).map((c) => c.code);
+              return (
+                <TableRow key={p.id}>
+                  <TableCell className="min-w-52">
+                    <div className="font-medium">{p.name}</div>
+                    <div className="num text-xs text-muted-foreground">
+                      {p.sku}
+                      {p.barcode && ` · ${p.barcode}`}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {[p.brand, p.category, p.shelf_location].filter(Boolean).join(" · ")}
+                    </div>
+                    {!!oem?.length && (
+                      <div
+                        className="num mt-1 max-w-72 truncate text-xs text-muted-foreground"
+                        title={oem.join(" · ")}
+                      >
+                        OEM: {oem.join(" · ")}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <div className={`num ${low(p) ? "text-destructive" : ""}`}>
+                      {qty(p.quantity)} {p.unit}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {low(p) ? "Kritik stok" : "Normal stok"}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <div className="num">
+                      {price?.sale === null ? "Kur yok" : money(price?.sale)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {p.pricing_mode === "auto"
+                        ? `Maliyet × (1 + %${p.target_profit_percent})`
+                        : "Manuel kart fiyatı"}{" "}
+                      · KDV %{p.vat_rate}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <div className="num">
+                      {price?.cost === null ? "Kur yok" : money(price?.cost)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Referans maliyet · {p.cost_currency}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <div
+                      className={`num ${(price?.profit ?? 0) < 0 ? "text-destructive" : "text-success"}`}
+                    >
+                      {price?.profit == null ? "—" : money(price.profit)}
+                    </div>
+                    <div className="num text-xs text-muted-foreground">
+                      {price?.markup == null ? "—" : `%${price.markup.toFixed(2)} / maliyet`}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={p.pricing_mode === "auto" ? "secondary" : "outline"}>
+                      {p.pricing_mode === "auto" ? "Otomatik fiyat" : "Manuel fiyat"}
+                    </Badge>
+                    {!p.is_active && <Badge variant="outline">Pasif</Badge>}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`${p.name} stok hareketi`}
+                      onClick={() => setAdjusting(p)}
+                    >
+                      <ArrowUpDown className="size-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`${p.name} düzenle`}
+                      onClick={() => setEditing(p)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {!visible.length && (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  {list.isLoading
+                    ? "Ürünler yükleniyor…"
+                    : q
+                      ? "Eşleşen ürün yok."
+                      : "Ürün bulunamadı."}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {visible.length} / {products.length} ürün
+      </div>
+      {editing && (
+        <ProductDialog
+          product={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {adjusting && <StockDialog product={adjusting} onClose={() => setAdjusting(null)} />}
+      {catalogOpen && <CatalogDialog onClose={() => setCatalogOpen(false)} />}
+    </div>
+  );
 }
 
 function StockDialog({ product, onClose }: { product: Product; onClose: () => void }) {
@@ -98,10 +453,17 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase.rpc("stock_adjust", {
-      _product_id: product.id, _type: type, _quantity: Number(amount), _description: desc, _operation_key: opKey,
+      _product_id: product.id,
+      _type: type,
+      _quantity: Number(amount),
+      _description: desc,
+      _operation_key: opKey,
     });
     setBusy(false);
-    if (error) { toast.error(errMsg(error)); return; }
+    if (error) {
+      toast.error(errMsg(error));
+      return;
+    }
     toast.success("Stok güncellendi");
     qc.invalidateQueries({ queryKey: ["products", companyId] });
     qc.invalidateQueries({ queryKey: ["product-catalog", companyId] });
@@ -113,12 +475,21 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Stok hareketi · {product.name}</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Stok hareketi · {product.name}</DialogTitle>
+        </DialogHeader>
         <form onSubmit={save} className="space-y-4">
-          <p className="text-sm text-muted-foreground">Mevcut stok: <span className="num text-foreground">{qty(product.quantity)} {product.unit}</span></p>
+          <p className="text-sm text-muted-foreground">
+            Mevcut stok:{" "}
+            <span className="num text-foreground">
+              {qty(product.quantity)} {product.unit}
+            </span>
+          </p>
           <Field label="Hareket türü">
             <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="manual_in">Stok girişi</SelectItem>
                 <SelectItem value="manual_out">Stok çıkışı</SelectItem>
@@ -127,12 +498,25 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
             </Select>
           </Field>
           <Field label={type === "inventory_count" ? "Sayılan miktar" : "Miktar"}>
-            <Input type="number" step="0.001" min="0" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input
+              type="number"
+              step="0.001"
+              min="0"
+              required
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
           </Field>
-          <Field label="Açıklama"><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
+          <Field label="Açıklama">
+            <Input value={desc} onChange={(e) => setDesc(e.target.value)} />
+          </Field>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>Vazgeç</Button>
-            <Button type="submit" disabled={busy}>Kaydet</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Vazgeç
+            </Button>
+            <Button type="submit" disabled={busy}>
+              Kaydet
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -141,5 +525,10 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label className="text-xs">{label}</Label>{children}</div>;
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs">{label}</Label>
+      {children}
+    </div>
+  );
 }
