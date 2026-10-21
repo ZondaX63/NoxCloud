@@ -44,6 +44,7 @@ export function ProductExcel({ products }: { products: Product[] }) {
   const input = useRef<HTMLInputElement>(null),
     cid = useCompanyId(),
     qc = useQueryClient();
+  const [headersPresent, setHeadersPresent] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false),
     [rows, setRows] = useState<Row[] | null>(null),
     [errors, setErrors] = useState<string[]>([]),
@@ -88,6 +89,7 @@ export function ProductExcel({ products }: { products: Product[] }) {
       if (sheet.rowCount > 5001) throw Error("Bir aktarımda en fazla 5000 ürün");
       const headers = new Map<string, number>();
       sheet.getRow(1).eachCell((cell, i) => headers.set(cell.text.trim(), i));
+      setHeadersPresent(new Set(headers.keys()));
       if (!headers.has("SKU") || !headers.has("Ürün adı"))
         throw Error("SKU ve Ürün adı sütunları gerekli");
       const result: Row[] = [],
