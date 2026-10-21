@@ -43,7 +43,7 @@ check('license rows not client-writable',not requests.patch(url+f'/rest/v1/tenan
 lic=requests.get(url+f'/rest/v1/tenant_licenses?company_id=eq.{cid}',headers=h).json()[0]
 check('new company gets default license 500 products 3 users',lic['max_products']==500 and lic['max_users']==3)
 s,_=rpc('platform_license_update',_company_id=cid,_plan='QA',_max_products=1,_max_users=3,_modules=['pos'],_expires_at=None)
-if s==200:
+if s<300:
     check('product quota 1 blocks second product',not insert('products',{'company_id':cid,'sku':'QA-N2','name':'QA2'}).ok)
     rpc('platform_license_update',_company_id=cid,_plan='QA',_max_products=10,_max_users=3,_modules=['pos'],_expires_at='2020-01-01T00:00:00Z')
     check('expired license blocks product insert',not insert('products',{'company_id':cid,'sku':'QA-N3','name':'QA3'}).ok)
