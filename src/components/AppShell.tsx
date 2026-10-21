@@ -32,14 +32,13 @@ const NAV = [
   { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
   { to: "/personel", label: "Personel", icon: UserRound },
   { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
-  { to: "/lisanslar", label: "Lisans Yönetimi", icon: KeyRound },
 ] as const;
 const GROUPS = [
   { label: "Genel", paths: ["/", "/pos"] },
   { label: "Ürün & stok", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler"] },
   { label: "Ticari işlemler", paths: ["/faturalar", "/irsaliyeler", "/cariler"] },
   { label: "Finans", paths: ["/kasa-banka", "/tahsilatlar", "/cek-senet", "/raporlar"] },
-  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar", "/lisanslar"] },
+  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar"] },
 ];
 
 function FullScreenLoader() {
@@ -76,10 +75,11 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
     const [l, r] = await Promise.all([supabase.from("tenant_licenses").select("modules").eq("company_id", companyId!).maybeSingle(), supabase.from("user_roles").select("role").eq("user_id", user!.id)]);
     return { modules: l.data?.modules ?? null, platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin") };
   } });
-  const nav = NAV.filter((n) => n.to === "/lisanslar" ? !!access.data?.platformAdmin : !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!));
+  const guest = memberships.find((m) => m.company_id === companyId)?.is_platform_guest ?? false;
+  const nav = NAV.filter((n) => !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!));
 
   if (loading) return <FullScreenLoader />;
-  if (!companyId) return <Onboarding />;
+  if (!companyId) return access.isLoading && !companyId ? <FullScreenLoader /> : <AdminOrOnboarding />;
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -140,7 +140,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
           ))}
         </nav>
         <header className="print:hidden flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{guest && <span className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">Admin misafir modu — işlemleriniz denetim kaydına "Platform admin" olarak yazılır<Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={async () => { await supabase.rpc("platform_exit_company", { _company_id: companyId! }); window.location.href = "/admin"; }}>Çık</Button></span>}{access.data?.platformAdmin && <Link to="/admin" className="text-xs underline">Admin paneli</Link>}</div>
           <div className="flex flex-wrap items-center gap-2">{actions}<WorkspaceTools /></div>
         </header>
         <WorkspaceRates />
@@ -204,4 +204,13 @@ function Onboarding() {
       </form>
     </div>
   );
+}
+
+function AdminOrOnboarding() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ["is-platform-admin", user?.id], enabled: !!user, queryFn: async () => (await supabase.from("user_roles").select("role").eq("user_id", user!.id)).data?.some((r) => r.role === "platform_admin") ?? false });
+  useEffect(() => { if (q.data) navigate({ to: "/admin" }); }, [q.data, navigate]);
+  if (q.isLoading || q.data) return <FullScreenLoader />;
+  return <Onboarding />;
 }

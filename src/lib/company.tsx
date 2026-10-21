@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 export type Membership = {
   company_id: string;
   role: "owner" | "admin" | "member";
+  is_platform_guest: boolean;
   companies: { id: string; name: string } | null;
 };
 
@@ -36,7 +37,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("company_members")
-        .select("company_id, role, companies(id, name)")
+        .select("company_id, role, is_platform_guest, companies(id, name)")
         .eq("user_id", user!.id)
         .order("created_at");
       if (error) throw error;
