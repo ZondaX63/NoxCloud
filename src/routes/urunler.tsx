@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, ArrowUpDown, X } from "lucide-react";
+import { Plus, Search, Pencil, ArrowUpDown, Tags } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, money, newOperationKey, qty } from "@/lib/format";
-import { CURRENCIES, toTry, useLatestRates } from "@/lib/fx";
+import { useLatestRates } from "@/lib/fx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import { ProductDialog } from '@/components/products/ProductDialog';
+import { CatalogDialog } from '@/components/products/CatalogDialog';
+import { ProductExcel } from '@/components/products/ProductExcel';
+import { productPricing } from '@/lib/product-pricing';
 type Product = Tables<"products">;
 
 export const Route = createFileRoute("/urunler")({
@@ -46,212 +50,39 @@ function ProductsPage({ editing, setEditing }: { editing: Product | "new" | null
   const companyId = useCompanyId();
   const [q, setQ] = useState("");
   const [adjusting, setAdjusting] = useState<Product | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [tab, setTab] = useState("all");
+  const [brand, setBrand] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
   const rates = useLatestRates();
-
-  const list = useQuery({
-    queryKey: ["products", companyId, q],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("search_products", { _company_id: companyId, _q: q });
-      if (error) throw error;
-      return data as Product[];
-    },
+  const list = useQuery({queryKey:["product-catalog",companyId],queryFn:async()=>{
+    const rows:Product[]=[];
+    for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("products").select("*").eq("company_id",companyId).order("id").range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}
+    return rows;
+  }});
+  const codes=useQuery({queryKey:["product-list-codes",companyId],queryFn:async()=>{const rows:{product_id:string;code:string}[]=[];for(const table of ["product_oem_codes","product_cross_codes"] as const){for(let offset=0;;offset+=1000){const {data,error}=await supabase.from(table).select("product_id,code").eq("company_id",companyId).order("id").range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}}return rows;}});
+  const products=list.data??[];
+  const prices=new Map(products.map(p=>[p.id,productPricing(p,rates.data)]));
+  const low=(p:Product)=>Number(p.quantity)<=Number(p.critical_stock_level);
+  const visible=products.filter(p=>{
+    const price=prices.get(p.id); const query=q.trim().toLocaleLowerCase('tr-TR'); const norm=q.replace(/[^a-zA-Z0-9]/g,'').toUpperCase();
+    const matches=!query||[p.name,p.sku,p.barcode??''].some(x=>x.toLocaleLowerCase('tr-TR').includes(query))||!!norm&&codes.data?.some(c=>c.product_id===p.id&&c.code.replace(/[^a-zA-Z0-9]/g,'').toUpperCase().includes(norm));
+    return matches&&(brand==='all'||p.brand===brand)&&(category==='all'||p.category===category)&&(status==='all'||p.is_active===(status==='active'))&&(!min||price?.sale!==null&&Number(price?.sale)>=Number(min))&&(!max||price?.sale!==null&&Number(price?.sale)<=Number(max))&&(tab==='all'||tab==='auto'&&p.pricing_mode==='auto'||tab==='manual'&&p.pricing_mode==='manual'||tab==='nocost'&&Number(p.purchase_price)===0||tab==='incomplete'&&(!p.barcode||!p.brand||!p.category)||tab==='low'&&low(p));
   });
-
-  return (
-    <div className="space-y-4">
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Ad, SKU, barkod veya OEM kodu ara…" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <div className="rounded-xl border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>SKU</TableHead>
-              <TableHead>Ürün</TableHead>
-              <TableHead className="text-right">Alış</TableHead>
-              <TableHead className="text-right">Satış</TableHead>
-              <TableHead className="text-right">KDV</TableHead>
-              <TableHead className="text-right">Stok</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.data?.map((p) => {
-              const low = Number(p.critical_stock_level) > 0 && Number(p.quantity) <= Number(p.critical_stock_level);
-              return (
-                <TableRow key={p.id}>
-                  <TableCell className="num text-xs">{p.sku}<div className="text-muted-foreground">{p.barcode}</div></TableCell>
-                  <TableCell>
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">{[p.brand, p.shelf_location].filter(Boolean).join(" · ")}</div>
-                  </TableCell>
-                  <TableCell className="num text-right">{money(p.purchase_price, p.currency)}</TableCell>
-                  <TableCell className="num text-right">{money(p.sale_price, p.currency)}{p.currency !== "TRY" && toTry(Number(p.sale_price), p.currency, rates.data) !== null && <div className="text-xs text-muted-foreground">≈ {money(toTry(Number(p.sale_price), p.currency, rates.data))}</div>}</TableCell>
-                  <TableCell className="num text-right">%{Number(p.vat_rate)}</TableCell>
-                  <TableCell className="text-right">
-                    <span className={`num ${low ? "font-semibold text-destructive" : ""}`}>{qty(p.quantity)} {p.unit}</span>
-                    {low && <Badge variant="outline" className="ml-2 border-warning text-warning">Kritik</Badge>}
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
-                    <Button size="icon" variant="ghost" title="Stok hareketi" onClick={() => setAdjusting(p)}><ArrowUpDown className="h-4 w-4" /></Button>
-                    <Button size="icon" variant="ghost" title="Düzenle" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {list.data?.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">{q ? "Eşleşen ürün yok." : "Henüz ürün eklenmedi."}</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      {editing && <ProductDialog product={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-      {adjusting && <StockDialog product={adjusting} onClose={() => setAdjusting(null)} />}
-    </div>
-  );
-}
-
-function ProductDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
-  const companyId = useCompanyId();
-  const qc = useQueryClient();
-  const [f, setF] = useState({
-    sku: product?.sku ?? "",
-    barcode: product?.barcode ?? "",
-    name: product?.name ?? "",
-    brand: product?.brand ?? "",
-    unit: product?.unit ?? "Adet",
-    vat_rate: String(product?.vat_rate ?? 20),
-    purchase_price: String(product?.purchase_price ?? 0),
-    sale_price: String(product?.sale_price ?? 0),
-    currency: product?.currency ?? "TRY",
-    critical_stock_level: String(product?.critical_stock_level ?? 0),
-    shelf_location: product?.shelf_location ?? "",
-  });
-  const [oemInput, setOemInput] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const oem = useQuery({
-    queryKey: ["oem", product?.id],
-    enabled: !!product,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("product_oem_codes").select("id, code").eq("product_id", product!.id).order("code");
-      if (error) throw error;
-      return data;
-    },
-  });
-  const [newCodes, setNewCodes] = useState<string[]>([]);
-
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-
-  function addCode() {
-    const c = oemInput.trim();
-    if (!c) return;
-    if (!newCodes.includes(c) && !oem.data?.some((o) => o.code === c)) setNewCodes([...newCodes, c]);
-    setOemInput("");
-  }
-
-  async function removeExisting(id: string) {
-    const { error } = await supabase.from("product_oem_codes").delete().eq("id", id);
-    if (error) { toast.error(errMsg(error)); return; }
-    oem.refetch();
-  }
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const payload = {
-      sku: f.sku.trim(),
-      barcode: f.barcode.trim() || null,
-      name: f.name.trim(),
-      brand: f.brand.trim() || null,
-      unit: f.unit.trim() || "Adet",
-      vat_rate: Number(f.vat_rate),
-      purchase_price: Number(f.purchase_price),
-      sale_price: Number(f.sale_price),
-      currency: f.currency,
-      critical_stock_level: Number(f.critical_stock_level),
-      shelf_location: f.shelf_location.trim() || null,
-    };
-    try {
-      let id = product?.id;
-      if (product) {
-        const { error } = await supabase.from("products").update(payload).eq("id", product.id);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.from("products").insert({ ...payload, company_id: companyId }).select("id").single();
-        if (error) throw error;
-        id = data.id;
-      }
-      if (newCodes.length) {
-        const { error } = await supabase.from("product_oem_codes").insert(newCodes.map((code) => ({ code, product_id: id!, company_id: companyId })));
-        if (error) throw error;
-      }
-      toast.success("Ürün kaydedildi");
-      qc.invalidateQueries({ queryKey: ["products", companyId] });
-      qc.invalidateQueries({ queryKey: ["critical-stock", companyId] });
-      onClose();
-    } catch (err) {
-      const m = errMsg(err);
-      toast.error(m.includes("duplicate") ? "Bu SKU veya barkod zaten kayıtlı" : m);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader><DialogTitle>{product ? "Ürünü düzenle" : "Yeni ürün"}</DialogTitle></DialogHeader>
-        <form onSubmit={save} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Field label="SKU *"><Input required value={f.sku} onChange={set("sku")} /></Field>
-            <Field label="Barkod"><Input value={f.barcode} onChange={set("barcode")} /></Field>
-            <Field label="Birim"><Input value={f.unit} onChange={set("unit")} /></Field>
-            <div className="col-span-2 sm:col-span-3"><Field label="Ürün adı *"><Input required value={f.name} onChange={set("name")} /></Field></div>
-            <Field label="Marka"><Input value={f.brand} onChange={set("brand")} /></Field>
-            <Field label="Raf yeri"><Input value={f.shelf_location} onChange={set("shelf_location")} /></Field>
-            <Field label="KDV %">
-              <Select value={f.vat_rate} onValueChange={(v) => setF({ ...f, vat_rate: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{["0", "1", "10", "20"].map((v) => <SelectItem key={v} value={v}>%{v}</SelectItem>)}</SelectContent>
-              </Select>
-            </Field>
-            <Field label="Fiyat para birimi">
-              <Select value={f.currency} onValueChange={(v) => setF({ ...f, currency: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-            </Field>
-            <Field label="Alış fiyatı"><Input type="number" step="0.01" min="0" value={f.purchase_price} onChange={set("purchase_price")} /></Field>
-            <Field label="Satış fiyatı"><Input type="number" step="0.01" min="0" value={f.sale_price} onChange={set("sale_price")} /></Field>
-            <Field label="Kritik stok"><Input type="number" step="0.001" min="0" value={f.critical_stock_level} onChange={set("critical_stock_level")} /></Field>
-          </div>
-          <div className="space-y-2">
-            <Label>OEM kodları</Label>
-            <div className="flex gap-2">
-              <Input placeholder="ör. 04465-02220" value={oemInput} onChange={(e) => setOemInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCode(); } }} />
-              <Button type="button" variant="secondary" onClick={addCode}>Ekle</Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {oem.data?.map((o) => (
-                <Badge key={o.id} variant="secondary" className="num gap-1">{o.code}<button type="button" onClick={() => removeExisting(o.id)}><X className="h-3 w-3" /></button></Badge>
-              ))}
-              {newCodes.map((c) => (
-                <Badge key={c} variant="outline" className="num gap-1">{c}<button type="button" onClick={() => setNewCodes(newCodes.filter((x) => x !== c))}><X className="h-3 w-3" /></button></Badge>
-              ))}
-            </div>
-          </div>
-          {f.currency !== "TRY" && <p className="text-xs text-muted-foreground">Fiyatlar {f.currency} olarak saklanır; faturada güncel TCMB döviz satış kuruyla TL'ye çevrilir ve o kur faturaya sabitlenir.</p>}
-          {!product && <p className="text-xs text-muted-foreground">Başlangıç stoğunu kayıttan sonra "Stok hareketi" ile girin; böylece her değişiklik kayıt altında kalır.</p>}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>Vazgeç</Button>
-            <Button type="submit" disabled={busy}>Kaydet</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+  const values=[{label:'Toplam ürün',value:String(products.length)},{label:'Otomatik fiyatlı',value:String(products.filter(p=>p.pricing_mode==='auto').length)},{label:'Maliyet bilgisi olmayan',value:String(products.filter(p=>!Number(p.purchase_price)).length)},{label:'Kritik / sıfır stok',value:String(products.filter(low).length)},{label:'Tahmini stok değeri',value:rates.isLoading?'…':money(products.reduce((v,p)=>v+(prices.get(p.id)?.cost??0)*Number(p.quantity),0))},{label:'Potansiyel satış tutarı',value:rates.isLoading?'…':money(products.reduce((v,p)=>v+(prices.get(p.id)?.sale??0)*Number(p.quantity),0))}];
+  return <div className="space-y-5">
+    <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={()=>setCatalogOpen(true)}><Tags className="size-4"/>Marka & Kategori</Button><ProductExcel products={products}/></div>
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">{values.map(x=><div key={x.label} className="rounded-lg border bg-card p-4"><div className="text-xs text-muted-foreground">{x.label}</div><div className="num mt-2 break-words text-lg font-semibold">{list.isLoading?'…':x.value}</div></div>)}</div>
+    {products.some(p=>prices.get(p.id)?.cost===null||prices.get(p.id)?.sale===null)&&<p role="alert" className="text-sm text-warning">Kur bulunamayan ürünler değer toplamlarına dahil edilmedi.</p>}
+    <div className="flex flex-wrap gap-1 border-b pb-2">{[['all','Tümü'],['auto','Otomatik fiyatlı'],['manual','Manuel fiyatlı'],['nocost','Maliyeti olmayan'],['incomplete','Eksik bilgili'],['low','Stok uyarısı']].map(([v,l])=><Button key={v} variant={tab===v?'secondary':'ghost'} size="sm" onClick={()=>setTab(v)}>{l}</Button>)}</div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><div className="relative xl:col-span-2"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Ürün ara" className="pl-9" placeholder="Ad, SKU, barkod veya OEM…" value={q} onChange={e=>setQ(e.target.value)}/></div>{[['Marka',brand,setBrand,products.map(p=>p.brand)],['Kategori',category,setCategory,products.map(p=>p.category)]] .map(([label,value,setter,items])=><Select key={String(label)} value={String(value)} onValueChange={setter as (v:string)=>void}><SelectTrigger aria-label={String(label)}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm {String(label).toLocaleLowerCase('tr-TR')}lar</SelectItem>{Array.from(new Set(items as (string|null)[])).filter((x):x is string=>!!x).sort().map(x=><SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select>)}<Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Durum"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm durumlar</SelectItem><SelectItem value="active">Aktif</SelectItem><SelectItem value="inactive">Pasif</SelectItem></SelectContent></Select><div className="flex gap-2"><Input aria-label="En düşük fiyat" placeholder="Min ₺" type="number" min="0" value={min} onChange={e=>setMin(e.target.value)}/><Input aria-label="En yüksek fiyat" placeholder="Maks ₺" type="number" min="0" value={max} onChange={e=>setMax(e.target.value)}/></div></div>
+    {(list.error||codes.error||rates.error)&&<p role="alert" className="text-destructive">{errMsg(list.error||codes.error||rates.error)}</p>}
+    <div className="rounded-lg border bg-card"><Table><TableHeader><TableRow><TableHead>Ürün</TableHead><TableHead className="text-right">Stok</TableHead><TableHead className="text-right">Satış fiyatı</TableHead><TableHead className="text-right">Maliyet</TableHead><TableHead className="text-right">Kâr</TableHead><TableHead>Durum</TableHead><TableHead/></TableRow></TableHeader><TableBody>{visible.map(p=>{const price=prices.get(p.id);const oem=codes.data?.filter(c=>c.product_id===p.id).map(c=>c.code);return <TableRow key={p.id}><TableCell className="min-w-52"><div className="font-medium">{p.name}</div><div className="num text-xs text-muted-foreground">{p.sku}{p.barcode&&` · ${p.barcode}`}</div><div className="text-xs text-muted-foreground">{[p.brand,p.category,p.shelf_location].filter(Boolean).join(' · ')}</div>{!!oem?.length&&<div className="num mt-1 max-w-72 truncate text-xs text-muted-foreground" title={oem.join(' · ')}>OEM: {oem.join(' · ')}</div>}</TableCell><TableCell className="whitespace-nowrap text-right"><div className={`num ${low(p)?'text-destructive':''}`}>{qty(p.quantity)} {p.unit}</div><div className="text-xs text-muted-foreground">{low(p)?'Kritik stok':'Normal stok'}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className="num">{price?.sale===null?'Kur yok':money(price?.sale)}</div><div className="text-xs text-muted-foreground">{p.pricing_mode==='auto'?`Maliyet × (1 + %${p.target_profit_percent})`:'Manuel kart fiyatı'} · KDV %{p.vat_rate}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className="num">{price?.cost===null?'Kur yok':money(price?.cost)}</div><div className="text-xs text-muted-foreground">Referans maliyet · {p.cost_currency}</div></TableCell><TableCell className="whitespace-nowrap text-right"><div className={`num ${(price?.profit??0)<0?'text-destructive':'text-success'}`}>{price?.profit==null?'—':money(price.profit)}</div><div className="num text-xs text-muted-foreground">{price?.markup==null?'—':`%${price.markup.toFixed(2)} / maliyet`}</div></TableCell><TableCell><Badge variant={p.pricing_mode==='auto'?'secondary':'outline'}>{p.pricing_mode==='auto'?'Otomatik fiyat':'Manuel fiyat'}</Badge>{!p.is_active&&<Badge variant="outline">Pasif</Badge>}</TableCell><TableCell className="whitespace-nowrap"><Button size="icon" variant="ghost" aria-label={`${p.name} stok hareketi`} onClick={()=>setAdjusting(p)}><ArrowUpDown className="size-4"/></Button><Button size="icon" variant="ghost" aria-label={`${p.name} düzenle`} onClick={()=>setEditing(p)}><Pencil className="size-4"/></Button></TableCell></TableRow>;})}{!visible.length&&<TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">{list.isLoading?'Ürünler yükleniyor…':q?'Eşleşen ürün yok.':'Ürün bulunamadı.'}</TableCell></TableRow>}</TableBody></Table></div><div className="text-xs text-muted-foreground">{visible.length} / {products.length} ürün</div>
+    {editing&&<ProductDialog product={editing==='new'?null:editing} onClose={()=>setEditing(null)}/>}{adjusting&&<StockDialog product={adjusting} onClose={()=>setAdjusting(null)}/>}{catalogOpen&&<CatalogDialog onClose={()=>setCatalogOpen(false)}/>}
+  </div>;
 }
 
 function StockDialog({ product, onClose }: { product: Product; onClose: () => void }) {
@@ -273,6 +104,7 @@ function StockDialog({ product, onClose }: { product: Product; onClose: () => vo
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Stok güncellendi");
     qc.invalidateQueries({ queryKey: ["products", companyId] });
+    qc.invalidateQueries({ queryKey: ["product-catalog", companyId] });
     qc.invalidateQueries({ queryKey: ["critical-stock", companyId] });
     qc.invalidateQueries({ queryKey: ["recent-stock", companyId] });
     onClose();
