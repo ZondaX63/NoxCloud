@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound, KeyRound } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { CompanyProvider, useCompany } from "@/lib/company";
 import { errMsg } from "@/lib/format";
+import { pageAllowed, usePermissions } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,7 +77,10 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
     return { modules: l.data?.modules ?? null, platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin") };
   } });
   const guest = memberships.find((m) => m.company_id === companyId)?.is_platform_guest ?? false;
-  const nav = NAV.filter((n) => !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!));
+  const { permissions } = usePermissions();
+  const nav = NAV.filter((n) => (!MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!)) && pageAllowed(n.to, permissions));
+  const path = useLocation({ select: (l) => l.pathname });
+  const blocked = !!permissions && !pageAllowed(path, permissions);
 
   if (loading) return <FullScreenLoader />;
   if (!companyId) return access.isLoading && !companyId ? <FullScreenLoader /> : <AdminOrOnboarding />;
@@ -144,7 +148,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
           <div className="flex flex-wrap items-center gap-2">{actions}<WorkspaceTools /></div>
         </header>
         <WorkspaceRates />
-        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:p-6">{blocked ? <div role="alert" className="rounded-xl border bg-card p-6 text-muted-foreground">Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin.</div> : children}</main>
       </div>
     </div>
   );

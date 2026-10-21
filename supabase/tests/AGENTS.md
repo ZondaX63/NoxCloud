@@ -1,0 +1,1 @@
+- These scripts exercise money, stock, tenant, document and permission rules against the live backend with a minted session (e.g. money_rules_check.py, document_rules_check.py). Why: database rules must be verified end-to-end, not only in the UI.
