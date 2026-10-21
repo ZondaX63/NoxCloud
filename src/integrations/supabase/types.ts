@@ -180,6 +180,7 @@ export type Database = {
         Row: {
           action: string
           actor_id: string | null
+          by_platform_admin: boolean
           company_id: string
           created_at: string
           details: Json
@@ -190,6 +191,7 @@ export type Database = {
         Insert: {
           action: string
           actor_id?: string | null
+          by_platform_admin?: boolean
           company_id: string
           created_at?: string
           details?: Json
@@ -200,6 +202,7 @@ export type Database = {
         Update: {
           action?: string
           actor_id?: string | null
+          by_platform_admin?: boolean
           company_id?: string
           created_at?: string
           details?: Json
@@ -358,6 +361,7 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          is_platform_guest: boolean
           role: Database["public"]["Enums"]["company_role"]
           user_id: string
         }
@@ -365,6 +369,7 @@ export type Database = {
           company_id: string
           created_at?: string
           id?: string
+          is_platform_guest?: boolean
           role?: Database["public"]["Enums"]["company_role"]
           user_id: string
         }
@@ -372,6 +377,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           id?: string
+          is_platform_guest?: boolean
           role?: Database["public"]["Enums"]["company_role"]
           user_id?: string
         }
@@ -852,6 +858,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "inventory_counts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      license_payments: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          extended_days: number
+          id: string
+          note: string | null
+          paid_at: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          extended_days?: number
+          id?: string
+          note?: string | null
+          paid_at?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          extended_days?: number
+          id?: string
+          note?: string | null
+          paid_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "license_payments_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -1699,17 +1746,34 @@ export type Database = {
         }
         Returns: string
       }
+      platform_enter_company: {
+        Args: { _company_id: string }
+        Returns: undefined
+      }
+      platform_exit_company: {
+        Args: { _company_id: string }
+        Returns: undefined
+      }
+      platform_license_extend: {
+        Args: { _company_id: string; _days: number }
+        Returns: string
+      }
       platform_license_list: {
         Args: never
         Returns: {
           company_id: string
           company_name: string
+          created_at: string
           expires_at: string
+          is_guest: boolean
+          last_payment_at: string
           max_products: number
           max_users: number
           modules: string[]
+          owner_email: string
           plan: string
           product_count: number
+          total_paid: number
           user_count: number
         }[]
       }
@@ -1723,6 +1787,16 @@ export type Database = {
           _plan: string
         }
         Returns: undefined
+      }
+      platform_payment_record: {
+        Args: {
+          _amount: number
+          _company_id: string
+          _extend_days: number
+          _note: string
+          _paid_at: string
+        }
+        Returns: string
       }
       pos_checkout: {
         Args: {
