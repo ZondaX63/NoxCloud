@@ -585,6 +585,116 @@ export type Database = {
           },
         ]
       }
+      product_catalog_options: {
+        Row: {
+          company_id: string
+          id: string
+          kind: string
+          name: string
+        }
+        Insert: {
+          company_id: string
+          id?: string
+          kind: string
+          name: string
+        }
+        Update: {
+          company_id?: string
+          id?: string
+          kind?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_catalog_options_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_cross_codes: {
+        Row: {
+          code: string
+          company_id: string
+          id: string
+          kind: string
+          product_id: string
+        }
+        Insert: {
+          code: string
+          company_id: string
+          id?: string
+          kind: string
+          product_id: string
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          id?: string
+          kind?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_cross_codes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_cross_codes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_images: {
+        Row: {
+          caption: string | null
+          company_id: string
+          created_at: string
+          id: string
+          product_id: string
+          storage_path: string
+        }
+        Insert: {
+          caption?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          product_id: string
+          storage_path: string
+        }
+        Update: {
+          caption?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_oem_codes: {
         Row: {
           code: string
@@ -627,23 +737,84 @@ export type Database = {
           },
         ]
       }
+      product_suppliers: {
+        Row: {
+          business_partner_id: string
+          company_id: string
+          currency: string
+          id: string
+          last_purchase_price: number
+          product_id: string
+          supplier_code: string | null
+        }
+        Insert: {
+          business_partner_id: string
+          company_id: string
+          currency?: string
+          id?: string
+          last_purchase_price?: number
+          product_id: string
+          supplier_code?: string | null
+        }
+        Update: {
+          business_partner_id?: string
+          company_id?: string
+          currency?: string
+          id?: string
+          last_purchase_price?: number
+          product_id?: string
+          supplier_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_suppliers_business_partner_id_fkey"
+            columns: ["business_partner_id"]
+            isOneToOne: false
+            referencedRelation: "business_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_suppliers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_suppliers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           barcode: string | null
           brand: string | null
+          category: string | null
           company_id: string
+          cost_currency: string
           created_at: string
           critical_stock_level: number
           currency: string
           description: string | null
           id: string
           is_active: boolean
+          min_profit_percent: number
           name: string
+          pricing_mode: string
+          purchase_discount1: number
+          purchase_discount2: number
+          purchase_discount3: number
+          purchase_discount4: number
           purchase_price: number
           quantity: number
           sale_price: number
           shelf_location: string | null
           sku: string
+          target_profit_percent: number
           unit: string
           updated_at: string
           vat_rate: number
@@ -651,19 +822,28 @@ export type Database = {
         Insert: {
           barcode?: string | null
           brand?: string | null
+          category?: string | null
           company_id: string
+          cost_currency?: string
           created_at?: string
           critical_stock_level?: number
           currency?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          min_profit_percent?: number
           name: string
+          pricing_mode?: string
+          purchase_discount1?: number
+          purchase_discount2?: number
+          purchase_discount3?: number
+          purchase_discount4?: number
           purchase_price?: number
           quantity?: number
           sale_price?: number
           shelf_location?: string | null
           sku: string
+          target_profit_percent?: number
           unit?: string
           updated_at?: string
           vat_rate?: number
@@ -671,19 +851,28 @@ export type Database = {
         Update: {
           barcode?: string | null
           brand?: string | null
+          category?: string | null
           company_id?: string
+          cost_currency?: string
           created_at?: string
           critical_stock_level?: number
           currency?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          min_profit_percent?: number
           name?: string
+          pricing_mode?: string
+          purchase_discount1?: number
+          purchase_discount2?: number
+          purchase_discount3?: number
+          purchase_discount4?: number
           purchase_price?: number
           quantity?: number
           sale_price?: number
           shelf_location?: string | null
           sku?: string
+          target_profit_percent?: number
           unit?: string
           updated_at?: string
           vat_rate?: number
@@ -899,19 +1088,28 @@ export type Database = {
         Returns: {
           barcode: string | null
           brand: string | null
+          category: string | null
           company_id: string
+          cost_currency: string
           created_at: string
           critical_stock_level: number
           currency: string
           description: string | null
           id: string
           is_active: boolean
+          min_profit_percent: number
           name: string
+          pricing_mode: string
+          purchase_discount1: number
+          purchase_discount2: number
+          purchase_discount3: number
+          purchase_discount4: number
           purchase_price: number
           quantity: number
           sale_price: number
           shelf_location: string | null
           sku: string
+          target_profit_percent: number
           unit: string
           updated_at: string
           vat_rate: number
