@@ -74,12 +74,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
   return (
     <div className="flex min-h-screen bg-background">
       <aside className="hidden print:!hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="flex items-center gap-2 px-5 py-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-sidebar-primary font-mono text-sm font-bold text-sidebar-primary-foreground">
-            N
-          </div>
-          <span className="text-lg font-semibold tracking-tight">NoxStock</span>
-        </div>
+        <BrandLogo className="px-5 py-5" />
         <div className="px-3 pb-3">
           <Select value={companyId} onValueChange={setCompanyId}>
             <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
