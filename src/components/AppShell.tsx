@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound } from "lucide-react";
+import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound, KeyRound } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -31,13 +32,14 @@ const NAV = [
   { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
   { to: "/personel", label: "Personel", icon: UserRound },
   { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
+  { to: "/lisanslar", label: "Lisans Yönetimi", icon: KeyRound },
 ] as const;
 const GROUPS = [
   { label: "Genel", paths: ["/", "/pos"] },
   { label: "Ürün & stok", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler"] },
   { label: "Ticari işlemler", paths: ["/faturalar", "/irsaliyeler", "/cariler"] },
   { label: "Finans", paths: ["/kasa-banka", "/tahsilatlar", "/cek-senet", "/raporlar"] },
-  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar"] },
+  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar", "/lisanslar"] },
 ];
 
 function FullScreenLoader() {
