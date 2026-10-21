@@ -99,6 +99,13 @@
       "when": 1792574055821,
       "tag": "0013_platform_admin_console",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792574082579,
+      "tag": "0014_reset_all_tenant_data",
+      "breakpoints": true
     }
   ]
 }
