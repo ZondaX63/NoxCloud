@@ -1,0 +1,19 @@
+import {useState} from "react";
+import {createFileRoute} from "@tanstack/react-router";
+import {useQuery,useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {supabase} from "@/integrations/supabase/client";
+import {AppShell} from "@/components/AppShell";
+import {useCompany,useCompanyId} from "@/lib/company";
+import {companyRows} from "@/lib/operations";
+import {financeHead} from "@/lib/finance";
+import {errMsg} from "@/lib/format";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+import {Dialog,DialogContent,DialogHeader,DialogTitle} from "@/components/ui/dialog";
+import {Label} from "@/components/ui/label";
+import {Table,TableHeader,TableHead,TableRow,TableBody,TableCell} from "@/components/ui/table";
+import type {Tables} from "@/integrations/supabase/types";
+export const Route=createFileRoute("/personel")({head:()=>financeHead("Personel","Şirket personeli, görev ve iletişim bilgileri."),component:()=> <AppShell title="Personel"><Page/></AppShell>});
+function Page(){const cid=useCompanyId();const {role}=useCompany();const qc=useQueryClient();const [editing,setEditing]=useState<Tables<"employees">|"new"|null>(null);const q=useQuery({queryKey:["employees",cid],enabled:role!=="member",queryFn:()=>companyRows("employees",cid)});if(role==="member")return <p>Bu sayfa şirket sahibi ve yöneticilere açıktır.</p>;return <div className="space-y-4"><Button onClick={()=>setEditing("new")}>Yeni personel</Button>{q.error&&<p className="text-destructive">{errMsg(q.error)}</p>}<Table><TableHeader><TableRow><TableHead>Ad</TableHead><TableHead>Görev</TableHead><TableHead>Telefon</TableHead><TableHead>E-posta</TableHead><TableHead>Durum</TableHead><TableHead/></TableRow></TableHeader><TableBody>{q.data?.map(p=><TableRow key={p.id}><TableCell>{p.name}</TableCell><TableCell>{p.title}</TableCell><TableCell>{p.phone}</TableCell><TableCell>{p.email}</TableCell><TableCell>{p.is_active?"Aktif":"Pasif"}</TableCell><TableCell><Button variant="outline" size="sm" onClick={()=>setEditing(p)}>Düzenle</Button><Button variant="ghost" size="sm" onClick={async()=>{const {error}=await supabase.from("employees").update({is_active:!p.is_active}).eq("id",p.id).eq("company_id",cid);if(error)toast.error(errMsg(error));else qc.invalidateQueries();}}>{p.is_active?"Pasifleştir":"Etkinleştir"}</Button></TableCell></TableRow>)}</TableBody></Table>{editing&&<EmployeeForm employee={editing==="new"?null:editing} onClose={()=>setEditing(null)}/>}</div>;}
+function EmployeeForm({employee,onClose}:{employee:Tables<"employees">|null;onClose:()=>void}){const cid=useCompanyId();const qc=useQueryClient();const [f,setF]=useState({name:employee?.name??"",title:employee?.title??"",phone:employee?.phone??"",email:employee?.email??""});const [busy,setBusy]=useState(false);return <Dialog open onOpenChange={o=>!o&&onClose()}><DialogContent><DialogHeader><DialogTitle>{employee?"Personel düzenle":"Yeni personel"}</DialogTitle></DialogHeader><form className="space-y-3" onSubmit={async e=>{e.preventDefault();setBusy(true);const {error}=employee?await supabase.from("employees").update(f).eq("id",employee.id).eq("company_id",cid):await supabase.from("employees").insert({...f,company_id:cid});setBusy(false);if(error){toast.error(errMsg(error));return;}qc.invalidateQueries();onClose();}}>{([["name","Ad soyad"],["title","Görev"],["phone","Telefon"],["email","E-posta"]] as const).map(([k,label])=><div key={k}><Label>{label}</Label><Input required={k==="name"} type={k==="email"?"email":"text"} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></div>)}<Button disabled={busy}>Kaydet</Button></form></DialogContent></Dialog>;}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield } from "lucide-react";
+import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound } from "lucide-react";
+import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -22,7 +23,20 @@ const NAV = [
   { to: "/pos", label: "POS Satış", icon: CreditCard },
   { to: "/raporlar", label: "Kâr & Zarar", icon: ChartNoAxesCombined },
   { to: "/kullanicilar", label: "Kullanıcı Yetkileri", icon: Shield },
+  { to: "/stok-hareketleri", label: "Stok Hareketleri", icon: ClipboardList },
+  { to: "/sayim", label: "Stok Sayımı", icon: ClipboardList },
+  { to: "/etiketler", label: "Barkod & Raf Etiketi", icon: ScanBarcode },
+  { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
+  { to: "/personel", label: "Personel", icon: UserRound },
+  { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
 ] as const;
+const GROUPS = [
+  { label: "Genel", paths: ["/", "/pos"] },
+  { label: "Ürün & stok", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler"] },
+  { label: "Ticari işlemler", paths: ["/faturalar", "/irsaliyeler", "/cariler"] },
+  { label: "Finans", paths: ["/kasa-banka", "/tahsilatlar", "/cek-senet", "/raporlar"] },
+  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar"] },
+];
 
 function FullScreenLoader() {
   return (
@@ -80,8 +94,8 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
             </SelectContent>
           </Select>
         </div>
-        <nav className="flex-1 space-y-1 px-3">
-          {NAV.map((n) => (
+        <nav className="flex-1 space-y-4 px-3 pb-4">
+          {GROUPS.map(group => <div key={group.label}><div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">{group.label}</div>{NAV.filter(n => group.paths.includes(n.to)).map((n) => (
             <Link
               key={n.to}
               to={n.to}
@@ -92,16 +106,16 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
               <n.icon className="h-4 w-4" />
               {n.label}
             </Link>
-          ))}
+          ))}</div>)}
         </nav>
         <div className="border-t border-sidebar-border px-3 py-3">
           <div className="truncate px-3 pb-2 text-xs text-sidebar-foreground/60">{user?.email}</div>
-          <button
+          <Button variant="ghost"
             onClick={() => supabase.auth.signOut()}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent"
           >
             <LogOut className="h-4 w-4" /> Çıkış yap
-          </button>
+          </Button>
         </div>
       </aside>
 
@@ -122,9 +136,10 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
         </nav>
         <header className="print:hidden flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-2">{actions}<WorkspaceTools /></div>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <WorkspaceRates />
+        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>
   );

@@ -18,7 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { productPricing } from "@/lib/product-pricing";
-import { Trash2 } from "lucide-react";
+import { Trash2, UserPlus, ScanBarcode } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/pos")({
   head: () => financeHead("POS Satış", "Hızlı perakende satış, stok düşümü ve anında tahsilat."),
@@ -40,6 +44,14 @@ function Page() {
   const [account, setAccount] = useState("");
   const [key, setKey] = useState(newOperationKey);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("cash");
+  const [discount, setDiscount] = useState("0");
+  const [note, setNote] = useState("");
+  const [quick, setQuick] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  async function quickCustomer(e: React.FormEvent) { e.preventDefault(); setBusy(true); const { data, error } = await supabase.from("business_partners").insert({ company_id: cid, name: customerName.trim(), phone: phone || null, type: "customer" }).select("id").single(); setBusy(false); if(error) { toast.error(errMsg(error)); return; } setPartner(data.id); setQuick(false); setCustomerName(""); setPhone(""); await qc.invalidateQueries(); }
+  const recent = useQuery({ queryKey: ["pos-recent",cid], queryFn: async () => { const {data,error}=await supabase.from("documents").select("id,doc_number,grand_total,status").eq("company_id",cid).eq("type","pos_sale").order("created_at",{ascending:false}).limit(5); if(error) throw error; return data; } });
   const products = useQuery({
     queryKey: ["pos-products", cid, search],
     queryFn: async () => {
@@ -55,7 +67,7 @@ function Page() {
     cart.map((x) => ({
       quantity: x.quantity,
       unit_price: x.unit_price,
-      discount_rate: 0,
+      discount_rate: Number(discount),
       vat_rate: Number(x.vat_rate),
     })),
   );
@@ -84,11 +96,12 @@ function Page() {
   async function checkout() {
     setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("pos_checkout", {
+      const { data, error } = await supabase.rpc("pos_sale_post", {
         _company_id: cid,
         _partner_id: partner,
-        _account_id: account,
-        _items: cart.map(({ name, ...x }) => ({ ...x, discount_rate: 0 })),
+        _account_id: (mode === "credit" ? null : account) as unknown as string,
+        _description: note,
+        _items: cart.map(({ name, ...x }) => ({ ...x, discount_rate: Number(discount) })),
         _operation_key: key,
       });
       if (error) throw error;
@@ -106,12 +119,13 @@ function Page() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-3">
-        <Input
+        <div className="flex items-center gap-2"><ScanBarcode className="size-5 shrink-0 text-muted-foreground" /><Input
           aria-label="Ürün ara"
           placeholder="Ad, SKU, barkod veya OEM"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-        />
+          onKeyDown={e => { if(e.key === "Enter") { const exact = products.data?.find(p => p.barcode === search.trim() || p.sku === search.trim()); if(exact) { add(exact); setSearch(""); } else if(products.data?.length === 1 && products.data[0]) {add(products.data[0]);setSearch("");} else toast.error("Barkod bulunamadı veya birden fazla sonuç var"); } }}
+        /></div>
         {(products.error || f.error || rates.error) && (
           <p role="alert" className="text-destructive">
             {errMsg(products.error || f.error || rates.error)}
@@ -133,9 +147,11 @@ function Page() {
             </Button>
           ))}
         </div>
+        <section className="pt-4"><h2 className="mb-2 font-medium">Son satışlar</h2>{recent.data?.map(d => <Button key={d.id} variant="ghost" className="flex h-auto w-full justify-between border-b py-3" onClick={() => nav({to:"/faturalar/$id",params:{id:d.id}})}><span>{d.doc_number}</span><span className="num">{money(d.grand_total)}</span></Button>)}</section>
       </div>
       <aside className="space-y-4 rounded-xl border bg-card p-4">
         <h2 className="font-medium">Sepet</h2>
+        {!cart.length && <p className="text-sm text-muted-foreground">Sepet boş.</p>}
         {cart.map((x) => (
           <div key={x.product_id} className="flex items-center gap-2">
             <span className="flex-1 text-sm">{x.name}</span>
@@ -186,6 +202,9 @@ function Page() {
             ))}
           </SelectContent>
         </Select>
+        <Button variant="outline" className="w-full" onClick={() => setQuick(true)}><UserPlus className="mr-2 size-4" />Hızlı müşteri</Button>
+        <Tabs value={mode} onValueChange={v => {setMode(v);setAccount("");}}><TabsList className="w-full"><TabsTrigger value="cash">Nakit</TabsTrigger><TabsTrigger value="bank">Banka / Kart</TabsTrigger><TabsTrigger value="credit">Cari</TabsTrigger></TabsList></Tabs>
+        {mode !== "credit" && <>
         <Select
           value={account}
           onValueChange={(v) => {
@@ -197,13 +216,16 @@ function Page() {
             <SelectValue placeholder="Tahsilat hesabı" />
           </SelectTrigger>
           <SelectContent>
-            {f.data?.accounts.map((a) => (
+            {f.data?.accounts.filter(a => mode === "cash" ? a.type === "cash" : a.type !== "cash").map((a) => (
               <SelectItem key={a.id} value={a.id}>
                 {a.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+        </>}
+        <Label>İskonto (%)</Label><Input aria-label="Sepet iskontosu" type="number" min="0" max="100" step="0.01" value={discount} onChange={e => setDiscount(e.target.value)} />
+        <Textarea aria-label="Satış notu" placeholder="Satış notu" value={note} onChange={e => setNote(e.target.value)} />
         <div className="flex justify-between text-lg font-semibold">
           <span>Toplam</span>
           <span className="num">{money(totals.grand)}</span>
@@ -211,13 +233,14 @@ function Page() {
         <Button
           className="w-full"
           disabled={
-            busy || !cart.length || !partner || !account || cart.some((x) => !(x.quantity > 0))
+            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0))
           }
           onClick={checkout}
         >
           Satışı tamamla
         </Button>
       </aside>
+      <Dialog open={quick} onOpenChange={setQuick}><DialogContent><DialogHeader><DialogTitle>Hızlı müşteri</DialogTitle></DialogHeader><form onSubmit={quickCustomer} className="space-y-3"><Label>Ünvan</Label><Input aria-label="Müşteri ünvanı" required value={customerName} onChange={e => setCustomerName(e.target.value)}/><Label>Telefon</Label><Input value={phone} onChange={e => setPhone(e.target.value)}/><Button disabled={busy || !customerName.trim()}>Müşteriyi kaydet</Button></form></DialogContent></Dialog>
     </div>
   );
 }

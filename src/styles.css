@@ -161,3 +161,13 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+@media print {
+  .label-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .label-item { break-inside: avoid; }
+  body.thermal-print .document-print { width: 72mm; max-width: 72mm; font-size: 10px; }
+  body.thermal-print main { padding: 0; }
+  body.thermal-print .document-print th, body.thermal-print .document-print td { padding: 2px; font-size: 9px; }
+  body.thermal-print .document-print th:nth-child(3), body.thermal-print .document-print td:nth-child(3), body.thermal-print .document-print th:nth-child(4), body.thermal-print .document-print td:nth-child(4), body.thermal-print .document-print th:nth-child(5), body.thermal-print .document-print td:nth-child(5) { display: none; }
+  body.thermal-print .document-print h2 { font-size: 12px; }
+}
