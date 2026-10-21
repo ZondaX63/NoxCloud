@@ -35,6 +35,9 @@ const columns = [
   ["purchase_discount2", "İskonto 2"],
   ["purchase_discount3", "İskonto 3"],
   ["purchase_discount4", "İskonto 4"],
+  ["description", "Açıklama"],
+  ["is_active", "Aktif"],
+  ["min_profit_percent", "Minimum kâr %"],
 ] as const;
 type Row = Omit<Product, "id" | "company_id" | "quantity" | "created_at" | "updated_at">;
 export function ProductExcel({ products }: { products: Product[] }) {
@@ -119,9 +122,9 @@ export function ProductExcel({ products }: { products: Product[] }) {
           purchase_discount2: n("purchase_discount2"),
           purchase_discount3: n("purchase_discount3"),
           purchase_discount4: n("purchase_discount4"),
-          description: null,
-          is_active: true,
-          min_profit_percent: 0,
+          description: raw["description"] || null,
+          is_active: !["false", "0", "hayır"].includes((raw["is_active"] || "true").toLowerCase()),
+          min_profit_percent: n("min_profit_percent"),
         };
         const numbers = [
           item.purchase_price,
@@ -174,8 +177,9 @@ export function ProductExcel({ products }: { products: Product[] }) {
           .eq("sku", row.sku)
           .maybeSingle();
         if (error) throw error;
+        const update = Object.fromEntries(columns.filter(([, header]) => headersPresent.has(header)).map(([key]) => [key, row[key]]));
         const r = data
-          ? await supabase.from("products").update(row).eq("company_id", cid).eq("id", data.id)
+          ? await supabase.from("products").update(update).eq("company_id", cid).eq("id", data.id)
           : await supabase.from("products").insert({ ...row, company_id: cid });
         if (r.error) throw Error(`Satır ${i + 2}: ${errMsg(r.error)}`);
         setDone(i + 1);
