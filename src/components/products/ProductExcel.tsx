@@ -179,7 +179,7 @@ export function ProductExcel({ products }: { products: Product[] }) {
           .eq("sku", row.sku)
           .maybeSingle();
         if (error) throw error;
-        const update = Object.fromEntries(columns.filter(([, header]) => headersPresent.has(header)).map(([key]) => [key, row[key]]));
+        const update: Partial<Row> = Object.fromEntries(columns.filter(([, header]) => headersPresent.has(header)).map(([key]) => [key, row[key]]));
         const r = data
           ? await supabase.from("products").update(update).eq("company_id", cid).eq("id", data.id)
           : await supabase.from("products").insert({ ...row, company_id: cid });
