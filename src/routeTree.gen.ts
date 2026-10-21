@@ -19,6 +19,7 @@ import { Route as FaturalarRouteImport } from './routes/faturalar'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
 import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
+import { Route as LisanslarRouteImport } from './routes/lisanslar'
 import { Route as PersonelRouteImport } from './routes/personel'
 import { Route as PosRouteImport } from './routes/pos'
 import { Route as RaporlarRouteImport } from './routes/raporlar'
@@ -79,6 +80,11 @@ const KasaBankaRoute = KasaBankaRouteImport.update({
 const KullanicilarRoute = KullanicilarRouteImport.update({
   id: '/kullanicilar',
   path: '/kullanicilar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LisanslarRoute = LisanslarRouteImport.update({
+  id: '/lisanslar',
+  path: '/lisanslar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PersonelRoute = PersonelRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   IrsaliyelerRoute: typeof IrsaliyelerRoute
   KasaBankaRoute: typeof KasaBankaRoute
   KullanicilarRoute: typeof KullanicilarRoute
+  LisanslarRoute: typeof LisanslarRoute
   PersonelRoute: typeof PersonelRoute
   PosRoute: typeof PosRoute
   RaporlarRoute: typeof RaporlarRoute
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: '/kullanicilar'
       fullPath: '/kullanicilar'
       preLoaderRoute: typeof KullanicilarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lisanslar': {
+      id: '/lisanslar'
+      path: '/lisanslar'
+      fullPath: '/lisanslar'
+      preLoaderRoute: typeof LisanslarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/personel': {
@@ -466,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   IrsaliyelerRoute: IrsaliyelerRoute,
   KasaBankaRoute: KasaBankaRoute,
   KullanicilarRoute: KullanicilarRoute,
+  LisanslarRoute: LisanslarRoute,
   PersonelRoute: PersonelRoute,
   PosRoute: PosRoute,
   RaporlarRoute: RaporlarRoute,

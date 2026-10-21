@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
-type TenantTable = "products" | "documents" | "document_items" | "business_partners" | "accounts" | "account_transactions" | "stock_movements" | "partner_openings" | "inventory_counts" | "inventory_count_items" | "company_settings" | "employees" | "delivery_notes" | "audit_events";
+type TenantTable = "products" | "documents" | "document_items" | "business_partners" | "accounts" | "account_transactions" | "stock_movements" | "partner_openings" | "inventory_counts" | "inventory_count_items" | "company_settings" | "employees" | "delivery_notes" | "audit_events" | "partner_transfers";
 export async function companyRows<T extends TenantTable>(table: T, companyId: string): Promise<Tables<T>[]> {
   const rows: Tables<T>[] = [];
   for (let offset = 0; ; offset += 1000) {

@@ -1,0 +1,1 @@
+INSERT INTO public.user_roles(user_id, role) SELECT id, 'platform_admin'::public.app_role FROM auth.users WHERE id = '44d9db2a-042b-4e83-8b6b-72ee05ff96bb' ON CONFLICT DO NOTHING;
