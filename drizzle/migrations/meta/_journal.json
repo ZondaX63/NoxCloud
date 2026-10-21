@@ -78,6 +78,13 @@
       "when": 1792570669649,
       "tag": "0010_snapshot_generated_columns_and_frozen_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792573283911,
+      "tag": "0011_transfers_sequences_licensing",
+      "breakpoints": true
     }
   ]
 }

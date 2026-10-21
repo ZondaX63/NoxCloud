@@ -389,6 +389,7 @@ export type Database = {
         Row: {
           address: string
           company_id: string
+          document_prefixes: Json
           email: string
           id: string
           invoice_footer: string
@@ -399,6 +400,7 @@ export type Database = {
         Insert: {
           address?: string
           company_id: string
+          document_prefixes?: Json
           email?: string
           id?: string
           invoice_footer?: string
@@ -409,6 +411,7 @@ export type Database = {
         Update: {
           address?: string
           company_id?: string
+          document_prefixes?: Json
           email?: string
           id?: string
           invoice_footer?: string
@@ -558,6 +561,35 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_sequences: {
+        Row: {
+          company_id: string
+          doc_type: string
+          last_value: number
+          year: number
+        }
+        Insert: {
+          company_id: string
+          doc_type: string
+          last_value?: number
+          year: number
+        }
+        Update: {
+          company_id?: string
+          doc_type?: string
+          last_value?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_sequences_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -910,6 +942,67 @@ export type Database = {
           {
             foreignKeyName: "partner_openings_partner_id_fkey"
             columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "business_partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_transfers: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          from_partner_id: string
+          id: string
+          operation_key: string
+          to_partner_id: string
+          transaction_date: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          from_partner_id: string
+          id?: string
+          operation_key: string
+          to_partner_id: string
+          transaction_date?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          from_partner_id?: string
+          id?: string
+          operation_key?: string
+          to_partner_id?: string
+          transaction_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_transfers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_transfers_from_partner_id_fkey"
+            columns: ["from_partner_id"]
+            isOneToOne: false
+            referencedRelation: "business_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_transfers_to_partner_id_fkey"
+            columns: ["to_partner_id"]
             isOneToOne: false
             referencedRelation: "business_partners"
             referencedColumns: ["id"]
@@ -1355,6 +1448,62 @@ export type Database = {
           },
         ]
       }
+      tenant_licenses: {
+        Row: {
+          company_id: string
+          expires_at: string | null
+          max_products: number
+          max_users: number
+          modules: string[]
+          plan: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          expires_at?: string | null
+          max_products?: number
+          max_users?: number
+          modules?: string[]
+          plan?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          expires_at?: string | null
+          max_products?: number
+          max_users?: number
+          modules?: string[]
+          plan?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_licenses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1421,6 +1570,7 @@ export type Database = {
         Args: { _name: string; _tax_number?: string; _tax_office?: string }
         Returns: string
       }
+      default_doc_prefix: { Args: { _type: string }; Returns: string }
       delivery_note_create: {
         Args: {
           _address: string
@@ -1476,6 +1626,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       instrument_action: {
         Args: {
           _account_id?: string
@@ -1508,6 +1665,10 @@ export type Database = {
         Returns: string
       }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
+      next_document_number: {
+        Args: { _at: string; _company_id: string; _type: string }
+        Returns: string
+      }
       operation_begin: {
         Args: {
           _company_id: string
@@ -1526,6 +1687,42 @@ export type Database = {
           _partner_id: string
         }
         Returns: string
+      }
+      partner_transfer: {
+        Args: {
+          _amount: number
+          _date: string
+          _description: string
+          _from_partner_id: string
+          _operation_key: string
+          _to_partner_id: string
+        }
+        Returns: string
+      }
+      platform_license_list: {
+        Args: never
+        Returns: {
+          company_id: string
+          company_name: string
+          expires_at: string
+          max_products: number
+          max_users: number
+          modules: string[]
+          plan: string
+          product_count: number
+          user_count: number
+        }[]
+      }
+      platform_license_update: {
+        Args: {
+          _company_id: string
+          _expires_at: string
+          _max_products: number
+          _max_users: number
+          _modules: string[]
+          _plan: string
+        }
+        Returns: undefined
       }
       pos_checkout: {
         Args: {
@@ -1613,6 +1810,7 @@ export type Database = {
         | "payment"
         | "reversal"
       account_type: "cash" | "bank" | "credit_card" | "other"
+      app_role: "platform_admin"
       company_role: "owner" | "admin" | "member"
       document_status:
         | "draft"
@@ -1784,6 +1982,7 @@ export const Constants = {
         "reversal",
       ],
       account_type: ["cash", "bank", "credit_card", "other"],
+      app_role: ["platform_admin"],
       company_role: ["owner", "admin", "member"],
       document_status: [
         "draft",
