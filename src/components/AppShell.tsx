@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound } from "lucide-react";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { CompanyProvider, useCompany } from "@/lib/company";
@@ -12,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const MODULE_PATHS: Record<string, string> = { "/pos": "pos", "/faturalar": "documents", "/irsaliyeler": "documents", "/cek-senet": "instruments", "/raporlar": "reports", "/personel": "staff", "/sayim": "counts" };
 const NAV = [
   { to: "/", label: "Özet", icon: LayoutDashboard },
   { to: "/urunler", label: "Ürün & Stok", icon: Package },
@@ -68,6 +70,12 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
   const { companyId, memberships, loading, setCompanyId } = useCompany();
   const { user } = useAuth();
 
+  const access = useQuery({ queryKey: ["license-access", companyId, user?.id], enabled: !!companyId && !!user, queryFn: async () => {
+    const [l, r] = await Promise.all([supabase.from("tenant_licenses").select("modules").eq("company_id", companyId!).maybeSingle(), supabase.from("user_roles").select("role").eq("user_id", user!.id)]);
+    return { modules: l.data?.modules ?? null, platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin") };
+  } });
+  const nav = NAV.filter((n) => n.to === "/lisanslar" ? !!access.data?.platformAdmin : !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]));
+
   if (loading) return <FullScreenLoader />;
   if (!companyId) return <Onboarding />;
 
@@ -90,7 +98,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
           </Select>
         </div>
         <nav className="flex-1 space-y-4 px-3 pb-4">
-          {GROUPS.map(group => <div key={group.label}><div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">{group.label}</div>{NAV.filter(n => group.paths.includes(n.to)).map((n) => (
+          {GROUPS.map(group => <div key={group.label}><div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">{group.label}</div>{nav.filter(n => group.paths.includes(n.to)).map((n) => (
             <Link
               key={n.to}
               to={n.to}
@@ -116,7 +124,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
 
       <div className="flex min-w-0 flex-1 flex-col">
         <nav className="flex gap-1 overflow-x-auto border-b bg-sidebar px-2 py-2 md:hidden print:hidden">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
