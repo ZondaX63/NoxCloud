@@ -30,3 +30,6 @@
 - Delivery notes reference already-posted invoices and never post additional stock. Why: shipping an invoiced sale must not deduct inventory twice.
 - Company backups are owner-only trusted database snapshots restored atomically into a new company with remapped identifiers; uploaded JSON is never executed or restored. Why: existing ledgers cannot be overwritten or caller-supplied balances trusted. Product image bytes and memberships are intentionally excluded.
 - New workspace screens use paginated tenant reads through operations.ts, persisted token-based theme, and shared printable invoice/label views. Why: summaries and exports must not silently truncate at the Data API page limit.
+- Document numbers are assigned by a BEFORE INSERT trigger from per-tenant prefixes in company_settings and a yearly counter table, skipped during trusted restore. Why: every creation path (invoice, POS, conversion, delivery note) gets gap-safe numbering in one place.
+- Partner-to-partner offsets (cari virman) go through the partner_transfer RPC only, never through cash accounts. Why: balance moves must be atomic, idempotent and audited.
+- Tenant licenses (plan, product/user quotas, modules, expiry) are enforced by insert triggers and edited only by platform_admin via RPC; module flags only hide menu items. Why: quotas must not be bypassable from the browser.
