@@ -19,7 +19,6 @@ import { Route as FaturalarRouteImport } from './routes/faturalar'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
 import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
-import { Route as LisanslarRouteImport } from './routes/lisanslar'
 import { Route as PersonelRouteImport } from './routes/personel'
 import { Route as PosRouteImport } from './routes/pos'
 import { Route as RaporlarRouteImport } from './routes/raporlar'
@@ -27,6 +26,8 @@ import { Route as SayimRouteImport } from './routes/sayim'
 import { Route as StokHareketleriRouteImport } from './routes/stok-hareketleri'
 import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
 import { Route as UrunlerRouteImport } from './routes/urunler'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminGirisRouteImport } from './routes/admin.giris'
 import { Route as CarilerIdRouteImport } from './routes/cariler_.$id'
 import { Route as FaturalarIdRouteImport } from './routes/faturalar_.$id'
 import { Route as FaturalarYeniRouteImport } from './routes/faturalar_.yeni'
@@ -82,11 +83,6 @@ const KullanicilarRoute = KullanicilarRouteImport.update({
   path: '/kullanicilar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LisanslarRoute = LisanslarRouteImport.update({
-  id: '/lisanslar',
-  path: '/lisanslar',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PersonelRoute = PersonelRouteImport.update({
   id: '/personel',
   path: '/personel',
@@ -122,6 +118,16 @@ const UrunlerRoute = UrunlerRouteImport.update({
   path: '/urunler',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminGirisRoute = AdminGirisRouteImport.update({
+  id: '/admin/giris',
+  path: '/admin/giris',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CarilerIdRoute = CarilerIdRouteImport.update({
   id: '/cariler_/$id',
   path: '/cariler/$id',
@@ -154,7 +160,6 @@ export interface FileRoutesByFullPath {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
-  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -162,9 +167,11 @@ export interface FileRoutesByFullPath {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRoutesByTo {
@@ -178,7 +185,6 @@ export interface FileRoutesByTo {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
-  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -186,9 +192,11 @@ export interface FileRoutesByTo {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
+  '/admin': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRoutesById {
@@ -203,7 +211,6 @@ export interface FileRoutesById {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
-  '/lisanslar': typeof LisanslarRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -211,9 +218,11 @@ export interface FileRoutesById {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler_/$id': typeof CarilerIdRoute
   '/faturalar_/$id': typeof FaturalarIdRoute
   '/faturalar_/yeni': typeof FaturalarYeniRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRouteTypes {
@@ -229,7 +238,6 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
-    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -237,9 +245,11 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
+    | '/admin/'
     | '/api/public/jobs/fx-rates'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -253,7 +263,6 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
-    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -261,9 +270,11 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
+    | '/admin'
     | '/api/public/jobs/fx-rates'
   id:
     | '__root__'
@@ -277,7 +288,6 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
-    | '/lisanslar'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -285,9 +295,11 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler_/$id'
     | '/faturalar_/$id'
     | '/faturalar_/yeni'
+    | '/admin/'
     | '/api/public/jobs/fx-rates'
   fileRoutesById: FileRoutesById
 }
@@ -302,7 +314,6 @@ export interface RootRouteChildren {
   IrsaliyelerRoute: typeof IrsaliyelerRoute
   KasaBankaRoute: typeof KasaBankaRoute
   KullanicilarRoute: typeof KullanicilarRoute
-  LisanslarRoute: typeof LisanslarRoute
   PersonelRoute: typeof PersonelRoute
   PosRoute: typeof PosRoute
   RaporlarRoute: typeof RaporlarRoute
@@ -310,9 +321,11 @@ export interface RootRouteChildren {
   StokHareketleriRoute: typeof StokHareketleriRoute
   TahsilatlarRoute: typeof TahsilatlarRoute
   UrunlerRoute: typeof UrunlerRoute
+  AdminGirisRoute: typeof AdminGirisRoute
   CarilerIdRoute: typeof CarilerIdRoute
   FaturalarIdRoute: typeof FaturalarIdRoute
   FaturalarYeniRoute: typeof FaturalarYeniRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   ApiPublicJobsFxRatesRoute: typeof ApiPublicJobsFxRatesRoute
 }
 
@@ -388,13 +401,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KullanicilarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lisanslar': {
-      id: '/lisanslar'
-      path: '/lisanslar'
-      fullPath: '/lisanslar'
-      preLoaderRoute: typeof LisanslarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/personel': {
       id: '/personel'
       path: '/personel'
@@ -444,6 +450,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UrunlerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/giris': {
+      id: '/admin/giris'
+      path: '/admin/giris'
+      fullPath: '/admin/giris'
+      preLoaderRoute: typeof AdminGirisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cariler_/$id': {
       id: '/cariler_/$id'
       path: '/cariler/$id'
@@ -486,7 +506,6 @@ const rootRouteChildren: RootRouteChildren = {
   IrsaliyelerRoute: IrsaliyelerRoute,
   KasaBankaRoute: KasaBankaRoute,
   KullanicilarRoute: KullanicilarRoute,
-  LisanslarRoute: LisanslarRoute,
   PersonelRoute: PersonelRoute,
   PosRoute: PosRoute,
   RaporlarRoute: RaporlarRoute,
@@ -494,9 +513,11 @@ const rootRouteChildren: RootRouteChildren = {
   StokHareketleriRoute: StokHareketleriRoute,
   TahsilatlarRoute: TahsilatlarRoute,
   UrunlerRoute: UrunlerRoute,
+  AdminGirisRoute: AdminGirisRoute,
   CarilerIdRoute: CarilerIdRoute,
   FaturalarIdRoute: FaturalarIdRoute,
   FaturalarYeniRoute: FaturalarYeniRoute,
+  AdminIndexRoute: AdminIndexRoute,
   ApiPublicJobsFxRatesRoute: ApiPublicJobsFxRatesRoute,
 }
 export const routeTree = rootRouteImport
