@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { RatesBar } from "@/components/RatesBar";
+import { DashboardOverview } from "@/components/DashboardOverview";
 import { useCompanyId } from "@/lib/company";
 import { ACCOUNT_TYPE_LABEL, STOCK_TYPE_LABEL, TX_INFLOW, TX_TYPE_LABEL, dateTime, money, qty } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,7 +100,7 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <RatesBar />
+      <DashboardOverview />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Toplam kasa + banka (TL)" value={money(totalTry)} />
         <Stat label="Alacaklar" value={money(partners.data?.receivable)} tone="success" />

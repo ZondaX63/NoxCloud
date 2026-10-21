@@ -176,6 +176,47 @@ export type Database = {
           },
         ]
       }
+      audit_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          company_id: string
+          created_at: string
+          details: Json
+          entity: string
+          entity_id: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          company_id: string
+          created_at?: string
+          details?: Json
+          entity: string
+          entity_id?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          company_id?: string
+          created_at?: string
+          details?: Json
+          entity?: string
+          entity_id?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_partners: {
         Row: {
           address: string | null
@@ -277,6 +318,41 @@ export type Database = {
         }
         Relationships: []
       }
+      company_backups: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          payload: Json
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          payload: Json
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          payload?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_backups_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_members: {
         Row: {
           company_id: string
@@ -305,6 +381,101 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_settings: {
+        Row: {
+          address: string
+          company_id: string
+          email: string
+          id: string
+          invoice_footer: string
+          phone: string
+          receipt_footer: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          company_id: string
+          email?: string
+          id?: string
+          invoice_footer?: string
+          phone?: string
+          receipt_footer?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          email?: string
+          id?: string
+          invoice_footer?: string
+          phone?: string
+          receipt_footer?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_notes: {
+        Row: {
+          address: string | null
+          company_id: string
+          created_at: string
+          delivery_date: string
+          description: string | null
+          document_id: string
+          id: string
+          number: string
+          operation_key: string
+          recipient: string | null
+        }
+        Insert: {
+          address?: string | null
+          company_id: string
+          created_at?: string
+          delivery_date?: string
+          description?: string | null
+          document_id: string
+          id?: string
+          number: string
+          operation_key: string
+          recipient?: string | null
+        }
+        Update: {
+          address?: string | null
+          company_id?: string
+          created_at?: string
+          delivery_date?: string
+          description?: string | null
+          document_id?: string
+          id?: string
+          number?: string
+          operation_key?: string
+          recipient?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_notes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_notes_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: true
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
         ]
@@ -485,6 +656,47 @@ export type Database = {
           },
         ]
       }
+      employees: {
+        Row: {
+          company_id: string
+          created_at: string
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          title: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          title?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exchange_rates: {
         Row: {
           created_at: string
@@ -514,6 +726,195 @@ export type Database = {
           source?: string
         }
         Relationships: []
+      }
+      inventory_count_items: {
+        Row: {
+          company_id: string
+          count_id: string
+          counted_quantity: number
+          expected_quantity: number
+          id: string
+          movement_id: string | null
+          product_id: string
+        }
+        Insert: {
+          company_id: string
+          count_id: string
+          counted_quantity: number
+          expected_quantity: number
+          id?: string
+          movement_id?: string | null
+          product_id: string
+        }
+        Update: {
+          company_id?: string
+          count_id?: string
+          counted_quantity?: number
+          expected_quantity?: number
+          id?: string
+          movement_id?: string | null
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_count_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_count_items_count_id_fkey"
+            columns: ["count_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_counts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_count_items_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_count_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_counts: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          operation_key: string
+          status: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          operation_key: string
+          status?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          operation_key?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_counts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operation_requests: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          kind: string
+          operation_key: string
+          payload: Json
+          result_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          operation_key: string
+          payload: Json
+          result_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          operation_key?: string
+          payload?: Json
+          result_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operation_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_openings: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          operation_key: string
+          partner_id: string
+          transaction_date: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          operation_key: string
+          partner_id: string
+          transaction_date?: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          operation_key?: string
+          partner_id?: string
+          transaction_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_openings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_openings_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "business_partners"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_instruments: {
         Row: {
@@ -986,6 +1387,15 @@ export type Database = {
         }
         Returns: string
       }
+      company_backup_create: {
+        Args: { _company_id: string; _name: string }
+        Returns: string
+      }
+      company_backup_export: { Args: { _backup_id: string }; Returns: Json }
+      company_backup_restore: {
+        Args: { _backup_id: string; _name: string; _operation_key: string }
+        Returns: string
+      }
       company_member_list: {
         Args: { _company_id: string }
         Returns: {
@@ -1011,9 +1421,28 @@ export type Database = {
         Args: { _name: string; _tax_number?: string; _tax_office?: string }
         Returns: string
       }
+      delivery_note_create: {
+        Args: {
+          _address: string
+          _date: string
+          _description: string
+          _document_id: string
+          _operation_key: string
+          _recipient: string
+        }
+        Returns: string
+      }
       document_cancel: {
         Args: { _document_id: string; _reason: string }
         Returns: undefined
+      }
+      document_convert: {
+        Args: {
+          _operation_key: string
+          _source_id: string
+          _target_type: Database["public"]["Enums"]["document_type"]
+        }
+        Returns: string
       }
       document_create: {
         Args: {
@@ -1068,11 +1497,51 @@ export type Database = {
         }
         Returns: string
       }
+      inventory_count_post: {
+        Args: {
+          _company_id: string
+          _description: string
+          _items: Json
+          _name: string
+          _operation_key: string
+        }
+        Returns: string
+      }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
+      operation_begin: {
+        Args: {
+          _company_id: string
+          _key: string
+          _kind: string
+          _payload: Json
+        }
+        Returns: string
+      }
+      partner_opening_post: {
+        Args: {
+          _amount: number
+          _date: string
+          _description: string
+          _operation_key: string
+          _partner_id: string
+        }
+        Returns: string
+      }
       pos_checkout: {
         Args: {
           _account_id: string
           _company_id: string
+          _items: Json
+          _operation_key: string
+          _partner_id: string
+        }
+        Returns: string
+      }
+      pos_sale_post: {
+        Args: {
+          _account_id: string
+          _company_id: string
+          _description?: string
           _items: Json
           _operation_key: string
           _partner_id: string

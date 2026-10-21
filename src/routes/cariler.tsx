@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +96,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
               return (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <div className="font-medium">{p.name}</div>
+                    <Link to="/cariler/$id" params={{id:p.id}} className="font-medium hover:underline">{p.name}</Link>
                     <div className="text-xs text-muted-foreground">{[p.phone, p.email].filter(Boolean).join(" · ")}</div>
                   </TableCell>
                   <TableCell><Badge variant="secondary">{PARTNER_TYPE_LABEL[p.type]}</Badge></TableCell>

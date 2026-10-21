@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Printer, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { useCompany } from "@/lib/company";
-import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty } from "@/lib/format";
+import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty, newOperationKey } from "@/lib/format";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -46,12 +47,22 @@ function DocDetailRoute() {
 
 function DocDetail() {
   const { id } = Route.useParams();
-  const { companyName, role } = useCompany();
+  const { companyName, role, companyId } = useCompany();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deliveryOpen,setDeliveryOpen]=useState(false);
+  const [recipient,setRecipient]=useState("");
+  const [address,setAddress]=useState("");
+  const [deliveryDate,setDeliveryDate]=useState(new Date().toISOString().slice(0,10));
+  const [operationKey,setOperationKey]=useState(newOperationKey);
+  const settings=useQuery({queryKey:["print-settings",companyId],enabled:!!companyId,queryFn:async()=>{if(!companyId)return null;const {data,error}=await supabase.from("company_settings").select("*").eq("company_id",companyId).maybeSingle();if(error)throw error;return data;}});
+  const delivery=useQuery({queryKey:["document-delivery",id],queryFn:async()=>{const {data,error}=await supabase.from("delivery_notes").select("id,number").eq("document_id",id).maybeSingle();if(error)throw error;return data;}});
+  async function convert(target:"sale_order"|"sale_invoice"|"purchase_invoice"){setBusy(true);const {data,error}=await supabase.rpc("document_convert",{_source_id:id,_target_type:target,_operation_key:operationKey});setBusy(false);if(error){toast.error(errMsg(error));return;}qc.invalidateQueries();setOperationKey(newOperationKey());navigate({to:"/faturalar/$id",params:{id:data}});}
+  async function makeDelivery(){setBusy(true);const {error}=await supabase.rpc("delivery_note_create",{_document_id:id,_recipient:recipient,_address:address,_date:deliveryDate,_description:"",_operation_key:operationKey});setBusy(false);if(error){toast.error(errMsg(error));return;}toast.success("İrsaliye oluşturuldu");setDeliveryOpen(false);qc.invalidateQueries();}
 
   const doc = useQuery({
     queryKey: ["document", id],
@@ -85,6 +96,7 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
+      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button>)}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 print:hidden"><div className="text-sm">Ödenen: <span className="num">{money(d.paid_amount)}</span> · Kalan: <span className="num">{money(Number(d.grand_total) - Number(d.paid_amount))}</span></div>{["approved", "partially_paid"].includes(d.status) && Number(d.grand_total) > Number(d.paid_amount) && <Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button>}</div>}
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (
@@ -92,11 +104,12 @@ function DocDetail() {
           <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button>
         </div>
       )}
-      <div className="rounded-xl border bg-card p-8 print:border-0 print:p-0">
+      <div className="document-print rounded-lg border bg-card p-4 md:p-8 print:border-0 print:p-0">
         <div className="flex flex-wrap items-start justify-between gap-6 border-b pb-6">
           <div>
             <div className="text-lg font-semibold">{c?.name ?? companyName}</div>
             <div className="text-xs text-muted-foreground">{[c?.tax_office, c?.tax_number].filter(Boolean).join(" · ")}</div>
+            <p className="text-xs text-muted-foreground">{settings.data?.address}</p><p className="text-xs text-muted-foreground">{settings.data?.phone}</p>
           </div>
           <div className="text-right">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">{DOC_TYPE_LABEL[d.type] ?? d.type}</div>
@@ -149,6 +162,7 @@ function DocDetail() {
           </div>
         </div>
         {d.description && <p className="mt-6 border-t pt-4 text-sm text-muted-foreground">{d.description}</p>}
+        <p className="mt-5 whitespace-pre-wrap text-xs text-muted-foreground">{d.type==="pos_sale"?settings.data?.receipt_footer:settings.data?.invoice_footer}</p>
       </div>
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
@@ -162,6 +176,7 @@ function DocDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={deliveryOpen} onOpenChange={setDeliveryOpen}><DialogContent><DialogHeader><DialogTitle>Sevk irsaliyesi</DialogTitle></DialogHeader><Label>Alıcı</Label><Input value={recipient} onChange={e=>setRecipient(e.target.value)}/><Label>Teslimat adresi</Label><Input value={address} onChange={e=>setAddress(e.target.value)}/><Label>Tarih</Label><Input type="date" value={deliveryDate} onChange={e=>setDeliveryDate(e.target.value)}/><Button disabled={busy||!recipient.trim()} onClick={makeDelivery}>İrsaliyeyi oluştur</Button></DialogContent></Dialog>
     </div>
   );
 }

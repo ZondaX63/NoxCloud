@@ -57,6 +57,27 @@
       "when": 1792568689902,
       "tag": "0007_private_product_images_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792570216719,
+      "tag": "0008_workspace_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792570494130,
+      "tag": "0009_trusted_company_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792570669649,
+      "tag": "0010_snapshot_generated_columns_and_frozen_lines",
+      "breakpoints": true
     }
   ]
 }

@@ -13,4 +13,4 @@
 - [ ] Genişletme Faz 5: Stok hareketleri, sayım fişleri, barkod/raf etiketleri
 - [ ] Genişletme Faz 6: Şirket/fatura ayarları, denetim kayıtları, yedek ve güvenli geri yükleme
 - Önceki kur kararı korunur: TCMB Döviz Satış, ek marj yok, cari ve faturalar TRY.
-- Sıradaki teslim: Genişletme Faz 2; sonraki fazlar sırayla ayrı teslim edilir.
+- Kullanıcı talebi: Genişletme Faz 2–6 aynı çalışma içinde sırayla tamamlanacak; güvenlik ve uçtan uca kontroller korunacak.

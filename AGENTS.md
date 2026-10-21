@@ -26,3 +26,7 @@
 - Product catalog pricing is shared through product-pricing.ts across product editor, list, POS and document creation; four purchase discounts are sequential, markup uses cost as denominator, and VAT is added once. Why: identical previews and posted line inputs must not disagree.
 - Product images use tenant-prefixed paths in a private bucket and signed read URLs. Why: company product media must not become public.
 - Excel product transfers do not write quantity or balances; stock changes stay RPC-only. Why: bulk editing must not bypass ledgers.
+- Expanded operations use tenant-scoped request records with exact payload binding; counts reject stale expected stock and document conversion is full-quantity, single-use. Why: retries and concurrent work must not silently post different or duplicate effects.
+- Delivery notes reference already-posted invoices and never post additional stock. Why: shipping an invoiced sale must not deduct inventory twice.
+- Company backups are owner-only trusted database snapshots restored atomically into a new company with remapped identifiers; uploaded JSON is never executed or restored. Why: existing ledgers cannot be overwritten or caller-supplied balances trusted. Product image bytes and memberships are intentionally excluded.
+- New workspace screens use paginated tenant reads through operations.ts, persisted token-based theme, and shared printable invoice/label views. Why: summaries and exports must not silently truncate at the Data API page limit.
