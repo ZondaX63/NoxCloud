@@ -7,10 +7,11 @@
 
 ## Orijinal NoxStock özelliklerini tamamlama — sırayla
 - [x] Genişletme Faz 1: Ürün kartı, otomatik/manuel fiyat, iskonto, marka/kategori, çapraz kodlar, tedarikçiler, görseller, Excel
-- [ ] Genişletme Faz 2: 8 KPI, satış grafiği, üst bar, gruplu menü, bildirimler ve tema
-- [ ] Genişletme Faz 3: Barkod POS, nakit/banka/cari, hızlı müşteri, iskonto, termal fiş
-- [ ] Genişletme Faz 4: Cari ekstre/geçmiş/açılış, teklif-sipariş dönüşümü, irsaliye, personel
-- [ ] Genişletme Faz 5: Stok hareketleri, sayım fişleri, barkod/raf etiketleri
-- [ ] Genişletme Faz 6: Şirket/fatura ayarları, denetim kayıtları, yedek ve güvenli geri yükleme
+- [x] Genişletme Faz 2: 8 KPI, satış grafiği, üst bar, gruplu menü, bildirimler ve tema
+- [x] Genişletme Faz 3: Barkod POS, nakit/banka/cari, hızlı müşteri, iskonto, termal fiş
+- [x] Genişletme Faz 4: Cari ekstre/geçmiş/açılış, tam teklif-sipariş dönüşümü, faturaya bağlı irsaliye, personel
+- [x] Genişletme Faz 5: Stok hareketleri, sayım fişleri, barkod/raf etiketleri
+- [x] Genişletme Faz 6: Şirket/fatura ayarları, denetim kayıtları, kayıtlı güvenilir yedeği yeni şirkete geri yükleme
 - Önceki kur kararı korunur: TCMB Döviz Satış, ek marj yok, cari ve faturalar TRY.
 - Kullanıcı talebi: Genişletme Faz 2–6 aynı çalışma içinde sırayla tamamlanacak; güvenlik ve uçtan uca kontroller korunacak.
+- Sınırlar: Türkçe arayüz; irsaliye mevcut fatura stok hareketini tekrar yazmaz; kısmi belge dönüşümü yok. Yedekte görsel dosyaları, üyelikler ve şirketin vergi kimliği aktarılmaz; dış JSON içe yüklenmez. Termal çıktı hazırlanır, fiziksel yazıcı testi yapılmadı.
