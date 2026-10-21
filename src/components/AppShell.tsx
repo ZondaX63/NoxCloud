@@ -74,7 +74,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
     const [l, r] = await Promise.all([supabase.from("tenant_licenses").select("modules").eq("company_id", companyId!).maybeSingle(), supabase.from("user_roles").select("role").eq("user_id", user!.id)]);
     return { modules: l.data?.modules ?? null, platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin") };
   } });
-  const nav = NAV.filter((n) => n.to === "/lisanslar" ? !!access.data?.platformAdmin : !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]));
+  const nav = NAV.filter((n) => n.to === "/lisanslar" ? !!access.data?.platformAdmin : !MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!));
 
   if (loading) return <FullScreenLoader />;
   if (!companyId) return <Onboarding />;
