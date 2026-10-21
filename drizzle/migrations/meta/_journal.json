@@ -43,6 +43,20 @@
       "when": 1792522618743,
       "tag": "0005_settlement_cancellation_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792568640124,
+      "tag": "0006_product_pricing_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792568689902,
+      "tag": "0007_private_product_images_access",
+      "breakpoints": true
     }
   ]
 }

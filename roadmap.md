@@ -4,3 +4,13 @@
 - [x] Faz 3: TCMB kurları (günlük otomatik + elle), dövizli ürün fiyatı, faturaya kur sabitleme
 - [x] Faz 4: Fatura bazlı tahsilat/ödeme ve iptal, çek-senet vade/sonuç takibi, atomik POS satışı
 - [x] Faz 5: Sabit maliyetli tahmini kâr/zarar raporu, şirket üyeleri ve rol yönetimi
+
+## Orijinal NoxStock özelliklerini tamamlama — sırayla
+- [x] Genişletme Faz 1: Ürün kartı, otomatik/manuel fiyat, iskonto, marka/kategori, çapraz kodlar, tedarikçiler, görseller, Excel
+- [ ] Genişletme Faz 2: 8 KPI, satış grafiği, üst bar, gruplu menü, bildirimler ve tema
+- [ ] Genişletme Faz 3: Barkod POS, nakit/banka/cari, hızlı müşteri, iskonto, termal fiş
+- [ ] Genişletme Faz 4: Cari ekstre/geçmiş/açılış, teklif-sipariş dönüşümü, irsaliye, personel
+- [ ] Genişletme Faz 5: Stok hareketleri, sayım fişleri, barkod/raf etiketleri
+- [ ] Genişletme Faz 6: Şirket/fatura ayarları, denetim kayıtları, yedek ve güvenli geri yükleme
+- Önceki kur kararı korunur: TCMB Döviz Satış, ek marj yok, cari ve faturalar TRY.
+- Sıradaki teslim: Genişletme Faz 2; sonraki fazlar sırayla ayrı teslim edilir.
