@@ -8,7 +8,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
 import { useCompanyId } from "@/lib/company";
 import { RatesBar } from "@/components/RatesBar";
-import { toTry, useLatestRates } from "@/lib/fx";
+import { useLatestRates } from "@/lib/fx";
 import { DOC_TYPE_LABEL, calcTotals, docSide, errMsg, money, newOperationKey, qty } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
+import { productPricing, discountedCost } from '@/lib/product-pricing';
 type Product = Tables<"products">;
 type Partner = Tables<"business_partners">;
 const TYPES = Object.keys(DOC_TYPE_LABEL);
@@ -87,11 +88,13 @@ function NewDocForm() {
   });
 
   function addProduct(p: Product) {
-    if (p.currency !== "TRY" && !rates.data?.[p.currency]) { toast.error(`${p.currency} kuru yok; önce kurları güncelleyin`); return; }
+    const costRate=p.cost_currency==='TRY'?1:rates.data?.[p.cost_currency]?.rate;
+    const unit=side==='sale'?productPricing(p,rates.data).sale:costRate?Math.round(discountedCost(p)*costRate*100)/100:null;
+    if(unit===null){toast.error('Fiyat için gerekli kur yok; önce kurları güncelleyin');return;}
     const disc = partner && side === "sale" ? Number(partner.discount1) : 0;
     setLines((ls) => [...ls, {
       key: crypto.randomUUID(), product: p, quantity: "1",
-      unit_price: String(toTry(Number(side === "sale" ? p.sale_price : p.purchase_price), p.currency, rates.data) ?? 0),
+      unit_price: String(unit),
       discount_rate: String(disc), vat_rate: String(p.vat_rate),
     }]);
     setQ("");
@@ -168,7 +171,7 @@ function NewDocForm() {
               {products.data.map((p) => (
                 <button key={p.id} type="button" onClick={() => addProduct(p)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted">
                   <span><span className="font-mono text-xs text-muted-foreground">{p.sku}</span> {p.name}</span>
-                  <span className="num text-xs text-muted-foreground">Stok {qty(p.quantity)} · {money(side === "sale" ? p.sale_price : p.purchase_price, p.currency)}</span>
+                  <span className="num text-xs text-muted-foreground">Stok {qty(p.quantity)} · {money(side === "sale" ? productPricing(p,rates.data).sale : discountedCost(p)*(p.cost_currency==='TRY'?1:rates.data?.[p.cost_currency]?.rate??0))}</span>
                 </button>
               ))}
               {products.data.length === 0 && <div className="px-3 py-2 text-sm text-muted-foreground">Ürün bulunamadı</div>}
@@ -189,16 +192,17 @@ function NewDocForm() {
           </TableHeader>
           <TableBody>
             {lines.map((l, i) => {
-              const pl = parsed[i]!;
+              const pl = parsed[i];
+              if (!pl) return null;
               const t = calcTotals([pl]);
               const short = affectsStock && (type === "sale_invoice" || type === "purchase_return") && pl.quantity > Number(l.product.quantity);
               return (
                 <TableRow key={l.key}>
                   <TableCell>
                     <div className="text-sm font-medium">{l.product.name}</div>
-                    {l.product.currency !== "TRY" && (
+                    {(l.product.pricing_mode === "auto" || l.product.cost_currency !== "TRY") && (
                       <div className="text-xs text-accent-foreground/80">
-                        {money(side === "sale" ? l.product.sale_price : l.product.purchase_price, l.product.currency)} × {rates.data?.[l.product.currency]?.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) ?? "kur yok"} (bu kur faturaya sabitlenir)
+                        {l.product.pricing_mode === "auto" && side === "sale" ? "Otomatik maliyet + hedef kâr · " : ""}{l.product.cost_currency} kuru: {l.product.cost_currency === "TRY" ? "1" : rates.data?.[l.product.cost_currency]?.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4 }) ?? "kur yok"} (belge fiyatı ve kur korunur)
                       </div>
                     )}
                     <div className="text-xs text-muted-foreground"><span className="font-mono">{l.product.sku}</span> · Stok {qty(l.product.quantity)} {l.product.unit}{short && <span className="ml-1 text-destructive">· yetersiz stok</span>}</div>

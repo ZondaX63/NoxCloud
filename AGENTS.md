@@ -22,3 +22,7 @@
 - Instruments affect cash and invoice balances only on settlement, through document_pay. Why: receiving a cheque is not receiving cash.
 - Profit uses frozen line cost based on the latest prior purchase or the product-card cost converted on document date; historical missing costs remain flagged. Why: later price edits must not rewrite profit history; this is an estimated management report, not statutory accounting.
 - Membership management uses owner-only database RPCs and preserves owners; admin/member assignments stay in company_members. Why: browser state must never grant access.
+
+- Product catalog pricing is shared through product-pricing.ts across product editor, list, POS and document creation; four purchase discounts are sequential, markup uses cost as denominator, and VAT is added once. Why: identical previews and posted line inputs must not disagree.
+- Product images use tenant-prefixed paths in a private bucket and signed read URLs. Why: company product media must not become public.
+- Excel product transfers do not write quantity or balances; stock changes stay RPC-only. Why: bulk editing must not bypass ledgers.
