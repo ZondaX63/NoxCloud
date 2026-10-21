@@ -26,6 +26,7 @@ import { Route as SayimRouteImport } from './routes/sayim'
 import { Route as StokHareketleriRouteImport } from './routes/stok-hareketleri'
 import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
 import { Route as UrunlerRouteImport } from './routes/urunler'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminGirisRouteImport } from './routes/admin.giris'
 import { Route as CarilerIdRouteImport } from './routes/cariler_.$id'
 import { Route as FaturalarIdRouteImport } from './routes/faturalar_.$id'
@@ -117,6 +118,11 @@ const UrunlerRoute = UrunlerRouteImport.update({
   path: '/urunler',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminGirisRoute = AdminGirisRouteImport.update({
   id: '/admin/giris',
   path: '/admin/giris',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRoutesByTo {
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
+  '/admin': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRoutesById {
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/cariler_/$id': typeof CarilerIdRoute
   '/faturalar_/$id': typeof FaturalarIdRoute
   '/faturalar_/yeni': typeof FaturalarYeniRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/public/jobs/fx-rates': typeof ApiPublicJobsFxRatesRoute
 }
 export interface FileRouteTypes {
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
+    | '/admin/'
     | '/api/public/jobs/fx-rates'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
+    | '/admin'
     | '/api/public/jobs/fx-rates'
   id:
     | '__root__'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/cariler_/$id'
     | '/faturalar_/$id'
     | '/faturalar_/yeni'
+    | '/admin/'
     | '/api/public/jobs/fx-rates'
   fileRoutesById: FileRoutesById
 }
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   CarilerIdRoute: typeof CarilerIdRoute
   FaturalarIdRoute: typeof FaturalarIdRoute
   FaturalarYeniRoute: typeof FaturalarYeniRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   ApiPublicJobsFxRatesRoute: typeof ApiPublicJobsFxRatesRoute
 }
 
@@ -437,6 +450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UrunlerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/giris': {
       id: '/admin/giris'
       path: '/admin/giris'
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   CarilerIdRoute: CarilerIdRoute,
   FaturalarIdRoute: FaturalarIdRoute,
   FaturalarYeniRoute: FaturalarYeniRoute,
+  AdminIndexRoute: AdminIndexRoute,
   ApiPublicJobsFxRatesRoute: ApiPublicJobsFxRatesRoute,
 }
 export const routeTree = rootRouteImport
