@@ -1,0 +1,3 @@
+CREATE POLICY product_image_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='product-images' AND EXISTS(SELECT 1 FROM public.company_members m WHERE m.user_id=auth.uid() AND m.company_id::text=split_part(name,'/',1)));
+CREATE POLICY product_image_upload ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='product-images' AND EXISTS(SELECT 1 FROM public.company_members m WHERE m.user_id=auth.uid() AND m.company_id::text=split_part(name,'/',1)));
+CREATE POLICY product_image_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id='product-images' AND EXISTS(SELECT 1 FROM public.company_members m WHERE m.user_id=auth.uid() AND m.company_id::text=split_part(name,'/',1)));
