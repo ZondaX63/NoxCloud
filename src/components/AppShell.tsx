@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound, KeyRound } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
@@ -79,7 +79,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
   const guest = memberships.find((m) => m.company_id === companyId)?.is_platform_guest ?? false;
   const { permissions } = usePermissions();
   const nav = NAV.filter((n) => (!MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!)) && pageAllowed(n.to, permissions));
-  const path = typeof window !== "undefined" ? window.location.pathname : "/";
+  const path = useLocation({ select: (l) => l.pathname });
   const blocked = !!permissions && !pageAllowed(path, permissions);
 
   if (loading) return <FullScreenLoader />;
