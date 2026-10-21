@@ -26,6 +26,7 @@ import { Route as SayimRouteImport } from './routes/sayim'
 import { Route as StokHareketleriRouteImport } from './routes/stok-hareketleri'
 import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
 import { Route as UrunlerRouteImport } from './routes/urunler'
+import { Route as AdminGirisRouteImport } from './routes/admin.giris'
 import { Route as CarilerIdRouteImport } from './routes/cariler_.$id'
 import { Route as FaturalarIdRouteImport } from './routes/faturalar_.$id'
 import { Route as FaturalarYeniRouteImport } from './routes/faturalar_.yeni'
@@ -116,6 +117,11 @@ const UrunlerRoute = UrunlerRouteImport.update({
   path: '/urunler',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminGirisRoute = AdminGirisRouteImport.update({
+  id: '/admin/giris',
+  path: '/admin/giris',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CarilerIdRoute = CarilerIdRouteImport.update({
   id: '/cariler_/$id',
   path: '/cariler/$id',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
   '/faturalar/$id': typeof FaturalarIdRoute
   '/faturalar/yeni': typeof FaturalarYeniRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/admin/giris': typeof AdminGirisRoute
   '/cariler_/$id': typeof CarilerIdRoute
   '/faturalar_/$id': typeof FaturalarIdRoute
   '/faturalar_/yeni': typeof FaturalarYeniRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler/$id'
     | '/faturalar/$id'
     | '/faturalar/yeni'
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/admin/giris'
     | '/cariler_/$id'
     | '/faturalar_/$id'
     | '/faturalar_/yeni'
@@ -297,6 +309,7 @@ export interface RootRouteChildren {
   StokHareketleriRoute: typeof StokHareketleriRoute
   TahsilatlarRoute: typeof TahsilatlarRoute
   UrunlerRoute: typeof UrunlerRoute
+  AdminGirisRoute: typeof AdminGirisRoute
   CarilerIdRoute: typeof CarilerIdRoute
   FaturalarIdRoute: typeof FaturalarIdRoute
   FaturalarYeniRoute: typeof FaturalarYeniRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UrunlerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/giris': {
+      id: '/admin/giris'
+      path: '/admin/giris'
+      fullPath: '/admin/giris'
+      preLoaderRoute: typeof AdminGirisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cariler_/$id': {
       id: '/cariler_/$id'
       path: '/cariler/$id'
@@ -473,6 +493,7 @@ const rootRouteChildren: RootRouteChildren = {
   StokHareketleriRoute: StokHareketleriRoute,
   TahsilatlarRoute: TahsilatlarRoute,
   UrunlerRoute: UrunlerRoute,
+  AdminGirisRoute: AdminGirisRoute,
   CarilerIdRoute: CarilerIdRoute,
   FaturalarIdRoute: FaturalarIdRoute,
   FaturalarYeniRoute: FaturalarYeniRoute,
