@@ -29,3 +29,16 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Docker ile sunucuda çalıştırma
+
+```bash
+git clone <repo-url> noxcloud && cd noxcloud
+docker compose up -d --build
+```
+
+Uygulama `http://SUNUCU_IP:3000` adresinde açılır. Port `APP_PORT` ile değiştirilebilir.
+Bağlantı ayarları depodaki `.env` dosyasından okunur (yalnızca herkese açık anahtarlar içerir).
+
+Güncelleme: `git pull && docker compose up -d --build`
+Loglar: `docker compose logs -f noxcloud`
