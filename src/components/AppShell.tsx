@@ -132,7 +132,8 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <nav aria-label="Uygulamalar" className="print:hidden flex gap-1 overflow-x-auto border-b bg-card px-3 py-2">
+        <nav aria-label="Uygulamalar" className="print:hidden flex items-center gap-1 overflow-x-auto border-b bg-card px-3 py-2">
+          <BrandMark className="mr-1 md:hidden" />
           {apps.map((a) => (
             <Link
               key={a.id}
