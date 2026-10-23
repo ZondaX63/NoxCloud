@@ -162,12 +162,26 @@
   }
 }
 
+@page { size: A4; margin: 12mm 12mm 14mm; }
+
 @media print {
+  /* Always print in the light palette, with backgrounds, regardless of the chosen theme. */
+  html, html.dark {
+    --background: oklch(1 0 0); --foreground: oklch(0.22 0.03 250); --card: oklch(1 0 0); --card-foreground: oklch(0.22 0.03 250);
+    --primary: oklch(0.32 0.06 250); --primary-foreground: oklch(0.98 0.01 85); --muted: oklch(0.965 0.008 85); --muted-foreground: oklch(0.45 0.03 250);
+    --accent: oklch(0.8 0.15 75); --accent-foreground: oklch(0.22 0.04 60); --border: oklch(0.86 0.015 85); --destructive: oklch(0.56 0.2 27);
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: var(--background); font-size: 11px; }
+  main { padding: 0 !important; }
+  .print-doc { border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+  .print-table thead { display: table-header-group; }
+  .print-table tr, .print-keep { break-inside: avoid; }
   .label-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
   .label-item { break-inside: avoid; }
-  body.thermal-print .document-print { width: 72mm; max-width: 72mm; font-size: 10px; }
-  body.thermal-print main { padding: 0; }
-  body.thermal-print .document-print th, body.thermal-print .document-print td { padding: 2px; font-size: 9px; }
-  body.thermal-print .document-print th:nth-child(3), body.thermal-print .document-print td:nth-child(3), body.thermal-print .document-print th:nth-child(4), body.thermal-print .document-print td:nth-child(4), body.thermal-print .document-print th:nth-child(5), body.thermal-print .document-print td:nth-child(5) { display: none; }
-  body.thermal-print .document-print h2 { font-size: 12px; }
+  body.thermal-print .document-print { display: none !important; }
+  body.thermal-print .thermal-receipt { display: block !important; width: 72mm; font-family: var(--font-mono); font-size: 10px; line-height: 1.35; }
 }
+@media print { body.thermal-print { margin: 0; } }
+@page thermal { size: 80mm auto; margin: 4mm; }
+body.thermal-print .thermal-receipt { page: thermal; }
