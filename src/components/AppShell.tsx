@@ -239,7 +239,7 @@ function Shell({
           ))}
         </nav>
         <PageHeader
-          eyebrow={`Nox Cloud · ${activeApp.name}`}
+          eyebrow={activeApp.id === "cloud" ? "Nox Cloud" : `Nox Cloud · ${activeApp.name}`}
           title={title}
           badges={
             <>
