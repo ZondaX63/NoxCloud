@@ -76,6 +76,12 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
   const nav = NAV.filter((n) => (!MODULE_PATHS[n.to] || !access.data?.modules || access.data.modules.includes(MODULE_PATHS[n.to]!)) && pageAllowed(n.to, permissions));
   const path = useLocation({ select: (l) => l.pathname });
   const blocked = !!permissions && !pageAllowed(path, permissions);
+  const appId = appForPath(path);
+  const apps = GROUPS.map((g) => ({ ...APPS.find((a) => a.id === g.id)!, items: nav.filter((n) => g.paths.includes(n.to)) }))
+    .filter((a) => a.items.length > 0)
+    .map((a) => ({ ...a, home: a.items[0]!.to }));
+  const activeApp = apps.find((a) => a.id === appId) ?? apps[0]!;
+  const appNav = activeApp?.items ?? [];
 
   if (loading) return <FullScreenLoader />;
   if (!companyId) return access.isLoading && !companyId ? <FullScreenLoader /> : <AdminOrOnboarding />;
@@ -98,8 +104,9 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
             </SelectContent>
           </Select>
         </div>
-        <nav className="flex-1 space-y-4 px-3 pb-4">
-          {GROUPS.map(group => <div key={group.label}><div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">{group.label}</div>{nav.filter(n => group.paths.includes(n.to)).map((n) => (
+        <nav className="flex-1 space-y-1 px-3 pb-4" aria-label={`${activeApp.name} menüsü`}>
+          <div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">{activeApp.name} · {activeApp.tagline}</div>
+          {appNav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
@@ -110,7 +117,7 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
               <n.icon className="h-4 w-4" />
               {n.label}
             </Link>
-          ))}</div>)}
+          ))}
         </nav>
         <div className="border-t border-sidebar-border px-3 py-3">
           <div className="truncate px-3 pb-2 text-xs text-sidebar-foreground/60">{user?.email}</div>
@@ -124,8 +131,20 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <nav aria-label="Uygulamalar" className="print:hidden flex gap-1 overflow-x-auto border-b bg-card px-3 py-2">
+          {apps.map((a) => (
+            <Link
+              key={a.id}
+              to={a.home}
+              className={`flex shrink-0 flex-col rounded-md px-3 py-1.5 text-left transition-colors ${a.id === activeApp.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+            >
+              <span className="text-sm font-semibold leading-tight">{a.name}</span>
+              <span className="text-[10px] leading-tight opacity-80">{a.tagline}</span>
+            </Link>
+          ))}
+        </nav>
         <nav className="flex gap-1 overflow-x-auto border-b bg-sidebar px-2 py-2 md:hidden print:hidden">
-          {nav.map((n) => (
+          {appNav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
