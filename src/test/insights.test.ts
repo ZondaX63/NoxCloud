@@ -23,11 +23,11 @@ describe("vade yaşlandırma", () => {
 describe("satın alma önerisi", () => {
   it("kritik altı ürüne kritik×2 hedefine kadar önerir", () => {
     const s = purchaseSuggestions([{ id: "a", quantity: 2, critical_stock_level: 5, is_active: true }], new Map());
-    expect(s[0].suggested).toBe(8);
+    expect(s[0]?.suggested).toBe(8);
   });
   it("satış hızını 30 günlük kapsamayla hesaba katar", () => {
     const s = purchaseSuggestions([{ id: "a", quantity: 3, critical_stock_level: 5, is_active: true }], new Map([["a", 90]]));
-    expect(s[0].suggested).toBe(27);
+    expect(s[0]?.suggested).toBe(27);
   });
   it("yeterli stoklu ürünü önermez", () => {
     expect(purchaseSuggestions([{ id: "a", quantity: 50, critical_stock_level: 5, is_active: true }], new Map())).toEqual([]);

@@ -27,7 +27,8 @@ export function agingReport(docs: AgingDoc[], today = new Date()): AgingRow[] {
     if (open <= 0) continue;
     const key = `${side}:${d.business_partner_id}`;
     const row = map.get(key) ?? { partnerId: d.business_partner_id, side, buckets: [0, 0, 0, 0, 0], total: 0 };
-    row.buckets[bucketIndex(d.due_date, d.doc_date, today)] += open;
+    const bi = bucketIndex(d.due_date, d.doc_date, today);
+    row.buckets[bi] = (row.buckets[bi] ?? 0) + open;
     row.total += open;
     map.set(key, row);
   }

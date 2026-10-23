@@ -59,7 +59,7 @@ function Page() {
 }
 
 function Section({ title, rows, name }: { title: string; rows: AgingRow[]; name: (id: string) => string }) {
-  const totals = BUCKETS.map((_, i) => rows.reduce((s, r) => s + r.buckets[i], 0));
+  const totals = BUCKETS.map((_, i) => rows.reduce((s, r) => s + (r.buckets[i] ?? 0), 0));
   return (
     <section className="space-y-2">
       <h2 className="font-semibold">{title}</h2>
