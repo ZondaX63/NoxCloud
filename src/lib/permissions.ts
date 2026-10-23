@@ -24,7 +24,7 @@ export function defaultPermissions(role: "owner" | "admin" | "member") { return 
 export const PAGE_PERMISSIONS: Record<string, string> = {
   "/pos": "pos.sell", "/faturalar": "documents.view", "/irsaliyeler": "documents.view", "/tahsilatlar": "payments.manage", "/vade-takibi": "payments.manage",
   "/kasa-banka": "cash.manage", "/cek-senet": "instruments.manage", "/raporlar": "reports.view", "/personel": "staff.manage",
-  "/sayim": "counts.post", "/kullanicilar": "members.view",
+  "/sayim": "counts.post", "/depolar": "counts.post", "/kullanicilar": "members.view",
 };
 export function pageAllowed(path: string, perms: string[] | undefined) {
   const need = Object.entries(PAGE_PERMISSIONS).find(([p]) => path === p || path.startsWith(p + "/"))?.[1];
