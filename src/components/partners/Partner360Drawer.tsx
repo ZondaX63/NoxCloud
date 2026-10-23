@@ -43,6 +43,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PartnerNotes } from "@/components/partners/PartnerNotes";
 
 const Ctx = createContext<(id: string) => void>(() => {});
 /** Opens the shared Customer 360 panel from any screen inside the provider. */
@@ -191,8 +192,7 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
           </Button>
         )}
       </div>
-      {showDocs || showFinance ? (
-        <Tabs defaultValue={showDocs ? "docs" : "finance"}>
+      <Tabs defaultValue={showDocs ? "docs" : showFinance ? "finance" : "notes"}>
           <TabsList className="w-full">
             {showDocs && (
               <TabsTrigger value="docs" className="flex-1">
@@ -209,7 +209,13 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
                 Ürün & stok
               </TabsTrigger>
             )}
+            <TabsTrigger value="notes" className="flex-1">
+              Notlar
+            </TabsTrigger>
           </TabsList>
+          <TabsContent value="notes">
+            <PartnerNotes companyId={companyId!} partnerId={p.id} />
+          </TabsContent>
           {showDocs && (
             <TabsContent value="docs">
               <DocsTab companyId={companyId!} partnerId={p.id} onNavigate={onNavigate} />
@@ -226,14 +232,11 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
             </TabsContent>
           )}
         </Tabs>
-      ) : (
+      {!showDocs && !showFinance && (
         <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
           Belge ve finans geçmişini görme yetkiniz yok.
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
-        Notlar ve aktivite geçmişi henüz desteklenmiyor.
-      </p>
     </div>
   );
 }
