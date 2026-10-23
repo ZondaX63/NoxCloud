@@ -44,8 +44,11 @@ type Partner = Tables<"business_partners">;
 const TYPES = Object.keys(DOC_TYPE_LABEL);
 
 export const Route = createFileRoute("/faturalar_/yeni")({
-  validateSearch: (s: Record<string, unknown>): { tur: string } => ({
+  validateSearch: (s: Record<string, unknown>): { tur: string; cari?: string } => ({
     tur: typeof s["tur"] === "string" && TYPES.includes(s["tur"]) ? s["tur"] : "sale_invoice",
+    ...(typeof s["cari"] === "string" && /^[0-9a-f-]{36}$/i.test(s["cari"])
+      ? { cari: s["cari"] }
+      : {}),
   }),
   head: () => ({
     meta: [
@@ -85,11 +88,11 @@ type Line = {
 
 function NewDocForm() {
   const companyId = useCompanyId();
-  const { tur } = Route.useSearch();
+  const { tur, cari } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [type, setType] = useState(tur);
-  const [partnerId, setPartnerId] = useState("");
+  const [partnerId, setPartnerId] = useState(cari ?? "");
   const [docDate, setDocDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [dueDate, setDueDate] = useState("");
   const [description, setDescription] = useState("");
