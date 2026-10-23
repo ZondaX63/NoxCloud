@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PartnerName } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
@@ -53,7 +54,7 @@ function DocumentsPage() {
     queryFn: async () => {
       let query = supabase
         .from("documents")
-        .select("id, doc_number, type, status, doc_date, grand_total, currency, business_partners(name)")
+        .select("id, doc_number, type, status, doc_date, grand_total, currency, business_partner_id, business_partners(name)")
         .eq("company_id", companyId)
         .order("doc_date", { ascending: false })
         .limit(300);
@@ -109,7 +110,7 @@ function DocumentsPage() {
                   <Link to="/faturalar/$id" params={{ id: d.id }} className="font-mono text-sm font-medium hover:underline">{d.doc_number}</Link>
                 </TableCell>
                 <TableCell className="text-sm">{DOC_TYPE_LABEL[d.type] ?? d.type}</TableCell>
-                <TableCell className="text-sm">{d.business_partners?.name ?? "-"}</TableCell>
+                <TableCell className="text-sm"><PartnerName id={d.business_partner_id} name={d.business_partners?.name} /></TableCell>
                 <TableCell className="text-sm text-muted-foreground">{dateTime(d.doc_date)}</TableCell>
                 <TableCell>
                   <Badge variant={d.status === "cancelled" ? "destructive" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>

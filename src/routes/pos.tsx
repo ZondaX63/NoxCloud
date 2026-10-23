@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Partner360Button } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -202,7 +203,7 @@ function Page() {
             ))}
           </SelectContent>
         </Select>
-        <Button variant="outline" className="w-full" onClick={() => setQuick(true)}><UserPlus className="mr-2 size-4" />Hızlı müşteri</Button>
+        <div className="flex gap-2"><Button variant="outline" className="flex-1" onClick={() => setQuick(true)}><UserPlus className="mr-2 size-4" />Hızlı müşteri</Button>{partner && <Partner360Button id={partner} label="Müşteri 360°" />}</div>
         <Tabs value={mode} onValueChange={v => {setMode(v);setAccount("");}}><TabsList className="w-full"><TabsTrigger value="cash">Nakit</TabsTrigger><TabsTrigger value="bank">Banka / Kart</TabsTrigger><TabsTrigger value="credit">Cari</TabsTrigger></TabsList></Tabs>
         {mode !== "credit" && <>
         <Select
