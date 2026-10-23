@@ -32,3 +32,12 @@ describe("Customer 360 summaries", () => {
     expect(splitPage([1, 2]).hasMore).toBe(false);
   });
 });
+
+import { newDocTypeFor } from "@/lib/customer360";
+describe("Customer 360 new document", () => {
+  it("opens a purchase invoice for suppliers and a sale invoice otherwise", () => {
+    expect(newDocTypeFor("supplier")).toBe("purchase_invoice");
+    expect(newDocTypeFor("customer")).toBe("sale_invoice");
+    expect(newDocTypeFor("both")).toBe("sale_invoice");
+  });
+});

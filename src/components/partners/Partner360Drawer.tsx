@@ -14,6 +14,7 @@ import {
 import { useCompany } from "@/lib/company";
 import { usePermissions } from "@/lib/permissions";
 import {
+  newDocTypeFor,
   partner360Query,
   partnerDocumentsQuery,
   partnerLinesQuery,
@@ -178,7 +179,7 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
         </Button>
         {can("documents.create") && (
           <Button asChild size="sm" variant="outline" onClick={onNavigate}>
-            <Link to="/faturalar/yeni" search={{ tur: "sale_invoice" }}>
+            <Link to="/faturalar/yeni" search={{ tur: newDocTypeFor(p.type), cari: p.id }}>
               <FileText className="mr-2 size-4" />
               Yeni belge
             </Link>
@@ -428,7 +429,7 @@ function LinesTab({ companyId, partnerId }: { companyId: string; partnerId: stri
         loading={q.isLoading}
         error={q.error}
         empty={!docs.length}
-        text="Onaylı satış veya alış geçmişi yok."
+        text="Bu cariye ait onaylı satış/alış belgesi veya ürün hareketi yok. Belgeler onaylandığında ürün geçmişi burada görünür."
       />
       {docs.map((d) => {
         const items = q.data!.items.filter((i) => i.document_id === d.id);

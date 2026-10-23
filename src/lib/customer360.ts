@@ -41,6 +41,11 @@ export function splitPage<T>(rows: T[]) {
 }
 const range = (page: number) => [page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE] as const;
 
+/** Default document type when starting a new document from a partner: suppliers get a purchase invoice. */
+export function newDocTypeFor(partnerType: string) {
+  return partnerType === "supplier" ? "purchase_invoice" : "sale_invoice";
+}
+
 export const partner360Query = (companyId: string, partnerId: string) =>
   queryOptions({
     queryKey: ["partner360", companyId, partnerId],
