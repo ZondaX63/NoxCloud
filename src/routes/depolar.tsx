@@ -71,19 +71,19 @@ function Page() {
 
   async function addWarehouse() {
     const { error } = await supabase.from("warehouses").insert({ company_id: cid, name: name.trim() });
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     setName("");
     qc.invalidateQueries({ queryKey: ["warehouses", cid] });
   }
   async function transfer() {
-    if (!product) return;
+    if (!product) return undefined;
     setBusy(true);
     const { error } = await supabase.rpc("warehouse_transfer", {
       _product_id: product.id, _from: from === MAIN ? null : from, _to: to === MAIN ? null : to,
       _quantity: Number(amount.replace(",", ".")), _description: "", _operation_key: opKey,
     } as never);
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Transfer kaydedildi");
     setAmount(""); setOpKey(newOperationKey());
     qc.invalidateQueries({ queryKey: ["warehouses", cid] });

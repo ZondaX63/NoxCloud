@@ -32,13 +32,13 @@ export function ReturnDialog({ doc, onClose }: { doc: { id: string; type: string
 
   async function submit() {
     const lines = Object.entries(amounts).map(([item_id, v]) => ({ item_id, quantity: Number(v.replace(",", ".")) })).filter((l) => l.quantity > 0);
-    if (!lines.length) return toast.error("En az bir satırda iade miktarı girin");
+    if (!lines.length) { toast.error("En az bir satırda iade miktarı girin"); return; }
     const over = lines.find((l) => l.quantity > (left[l.item_id] ?? 0));
-    if (over) return toast.error("İade miktarı kalan miktarı aşıyor");
+    if (over) { toast.error("İade miktarı kalan miktarı aşıyor"); return; }
     setBusy(true);
     const { data, error } = await supabase.rpc("document_return_create", { _source_id: doc.id, _lines: lines, _operation_key: opKey });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("İade belgesi oluşturuldu; stok ve cari güncellendi");
     qc.invalidateQueries();
     onClose();

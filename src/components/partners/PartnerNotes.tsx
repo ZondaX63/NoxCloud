@@ -26,18 +26,18 @@ export function PartnerNotes({ companyId, partnerId }: { companyId: string; part
     },
   });
   async function add() {
-    if (!body.trim()) return;
+    if (!body.trim()) return undefined;
     setBusy(true);
     const { error } = await supabase.from("partner_notes").insert({ company_id: companyId, partner_id: partnerId, body: body.trim(), kind: due ? "task" : "note", due_date: due || null, created_by: user!.id });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     setBody(""); setDue("");
     qc.invalidateQueries({ queryKey: key });
     qc.invalidateQueries({ queryKey: ["workspace-alerts"] });
   }
   async function toggle(id: string, done: boolean) {
     const { error } = await supabase.from("partner_notes").update({ done }).eq("id", id);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     qc.invalidateQueries({ queryKey: key });
     qc.invalidateQueries({ queryKey: ["workspace-alerts"] });
   }
