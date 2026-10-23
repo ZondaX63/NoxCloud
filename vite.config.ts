@@ -6,10 +6,14 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// DOCKER_BUILD=1 (set by the Dockerfile) switches the server output to a plain Node server.
+const dockerBuild = process.env.DOCKER_BUILD === "1";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  ...(dockerBuild ? { nitro: { preset: "node-server" } } : {}),
 });
