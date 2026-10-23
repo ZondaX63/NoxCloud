@@ -22,6 +22,11 @@ if [ "$($PSQL -tAc "select count(*) from public.noxcloud_schema_migrations where
   echo "[migrate] fresh database: applying init_schema.sql"
   $PSQL -f /migrations/init_schema.sql
   $PSQL -c "INSERT INTO public.noxcloud_schema_migrations(name) VALUES ('init_schema')"
+  # init_schema.sql is generated from all drizzle migrations, so incremental copies are already included.
+  for f in /migrations/incremental/*.sql; do
+    [ -e "$f" ] || continue
+    $PSQL -c "INSERT INTO public.noxcloud_schema_migrations(name) VALUES ('$(basename "$f")') ON CONFLICT DO NOTHING"
+  done
 else
   echo "[migrate] init_schema already applied — skipping"
 fi
