@@ -38,7 +38,7 @@ noxcloudapp.duckdns.org {
 5. İlk başlatma: `./deploy/deploy.sh` — boş veritabanını otomatik kurar.
 6. İlk kullanıcıyı uygulamadan kaydet, sonra platform yöneticisi yap:
 ```bash
-docker exec -it noxcloud_db psql -U postgres -c "INSERT INTO public.user_roles(user_id, role) SELECT id,'platform_admin' FROM auth.users WHERE email='SENIN@MAILIN' ON CONFLICT DO NOTHING;"
+docker exec -it noxcloud_db psql -U supabase_admin -c "INSERT INTO public.user_roles(user_id, role) SELECT id,'platform_admin' FROM auth.users WHERE email='SENIN@MAILIN' ON CONFLICT DO NOTHING;"
 ```
 
 ## 2. Manuel ayarlar
@@ -61,7 +61,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --no-
 
 ## 5. Yedek
 ```bash
-docker exec noxcloud_db pg_dump -U postgres -Fc postgres > noxcloud_$(date +%F).dump
+docker exec noxcloud_db pg_dump -U supabase_admin -Fc postgres > noxcloud_$(date +%F).dump
 ```
 
 ## YASAK komutlar

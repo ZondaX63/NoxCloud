@@ -18,9 +18,12 @@ services:
       PGPORT: 5432
     volumes:
       - noxcloud_pgdata:/var/lib/postgresql/data
-      - ./deploy/db/roles.sh:/docker-entrypoint-initdb.d/init-scripts/99-noxcloud-roles.sh:ro
+      # Top-level so the entrypoint runs it on first init, after the image's migrate.sh (alphabetical).
+      - ./deploy/db/roles.sh:/docker-entrypoint-initdb.d/zz-noxcloud-roles.sh:ro
+      # Same script, re-run by deploy.sh on every deploy to repair existing volumes.
+      - ./deploy/db/roles.sh:/noxcloud-roles.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      test: ["CMD", "pg_isready", "-U", "supabase_admin", "-h", "localhost"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -125,7 +128,7 @@ services:
       storage: { condition: service_started }
     environment:
       PGHOST: db
-      PGUSER: postgres
+      PGUSER: supabase_admin
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: postgres
     volumes:
