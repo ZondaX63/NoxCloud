@@ -203,8 +203,8 @@ export function ProductDialog({
       return;
     }
     if (pricing.markup !== null && pricing.markup < Number(f.min_profit_percent)) {
-      toast.error("Satış fiyatı minimum kâr oranının altında");
-      return;
+      const msg = pricing.markup < 0 ? "Satış fiyatı maliyetin altında (zararına satış). Yine de kaydedilsin mi?" : "Satış fiyatı minimum kâr oranının altında. Yine de kaydedilsin mi?";
+      if (!window.confirm(msg)) return;
     }
     if (
       suppliers.some((x) => !x.business_partner_id) ||
