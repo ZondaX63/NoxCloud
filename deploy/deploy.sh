@@ -20,9 +20,16 @@ docker tag "noxcloud-app:$SHA" noxcloud-app:latest
 
 if [ "${1:-}" = "--services" ]; then
   $C pull db auth rest storage
-  $C up -d db auth rest storage          # recreating containers keeps named volumes
 fi
-$C up -d db auth rest storage            # no-op when already running
+$C up -d db                              # recreating containers keeps named volumes
+echo "waiting for db..."
+for i in $(seq 1 60); do
+  [ "$(docker inspect -f '{{.State.Health.Status}}' noxcloud_db 2>/dev/null)" = "healthy" ] && break
+  sleep 2
+done
+docker exec noxcloud_db bash /noxcloud-roles.sh   # idempotent password repair, no data change
+$C up -d auth rest storage
+$C restart auth rest storage             # clear any crash-loop backoff from before the repair
 $C run --rm migrate                      # idempotent; init only on an empty DB
 
 APP_TAG=latest $C up -d --no-deps app
