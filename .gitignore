@@ -32,6 +32,5 @@ dist-ssr
 *.sw?
 
 # Local env / secrets
-.env
 .env.*
 !.env.example
