@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Package, Users, Wallet, LogOut, Loader2, Building2, FileText, CreditCard, Receipt, ChartNoAxesCombined, Shield, Settings, ClipboardList, ScanBarcode, Truck, UserRound, KeyRound } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo, BrandMark } from "@/components/BrandLogo";
+import { PageHeader } from "@/components/PageHeader";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -157,10 +158,12 @@ function Shell({ title, actions, children }: { title: string; actions?: ReactNod
             </Link>
           ))}
         </nav>
-        <header className="print:hidden flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-          <div className="flex flex-wrap items-center gap-3"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{guest && <span className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">Admin misafir modu — işlemleriniz denetim kaydına "Platform admin" olarak yazılır<Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={async () => { await supabase.rpc("platform_exit_company", { _company_id: companyId! }); window.location.href = "/admin"; }}>Çık</Button></span>}{access.data?.platformAdmin && <Link to="/admin" className="text-xs underline">Admin paneli</Link>}</div>
-          <div className="flex flex-wrap items-center gap-2">{actions}<WorkspaceTools /></div>
-        </header>
+        <PageHeader
+          eyebrow={`Nox Cloud · ${activeApp.name}`}
+          title={title}
+          badges={<>{guest && <span className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">Admin misafir modu — işlemleriniz denetim kaydına "Platform admin" olarak yazılır<Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={async () => { await supabase.rpc("platform_exit_company", { _company_id: companyId! }); window.location.href = "/admin"; }}>Çık</Button></span>}{access.data?.platformAdmin && <Link to="/admin" className="text-xs underline">Admin paneli</Link>}</>}
+          actions={<>{actions}<WorkspaceTools /></>}
+        />
         <WorkspaceRates />
         <main className="min-w-0 flex-1 p-4 md:p-6">{blocked ? <div role="alert" className="rounded-xl border bg-card p-6 text-muted-foreground">Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin.</div> : children}</main>
       </div>
