@@ -19,6 +19,8 @@ import {
   Truck,
   UserRound,
   KeyRound,
+  CalendarClock,
+  ShoppingCart,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { PageHeader } from "@/components/PageHeader";
@@ -62,6 +64,8 @@ const NAV = [
   { to: "/cek-senet", label: "Çek & Senet", icon: Receipt },
   { to: "/pos", label: "POS Satış", icon: CreditCard },
   { to: "/raporlar", label: "Kâr & Zarar", icon: ChartNoAxesCombined },
+  { to: "/vade-takibi", label: "Vade Takibi", icon: CalendarClock },
+  { to: "/satin-alma-onerisi", label: "Satın Alma Önerisi", icon: ShoppingCart },
   { to: "/kullanicilar", label: "Kullanıcı Yetkileri", icon: Shield },
   { to: "/stok-hareketleri", label: "Stok Hareketleri", icon: ClipboardList },
   { to: "/sayim", label: "Stok Sayımı", icon: ClipboardList },

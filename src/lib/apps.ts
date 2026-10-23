@@ -3,9 +3,9 @@ export type AppId = "cloud" | "stock" | "sales" | "finance";
 
 export const APPS: { id: AppId; name: string; tagline: string; home: string; paths: string[] }[] = [
   { id: "cloud", name: "Nox Cloud", tagline: "Platform & yönetim", home: "/", paths: ["/", "/kullanicilar", "/personel", "/ayarlar"] },
-  { id: "stock", name: "NoxStock", tagline: "Stok & depo", home: "/urunler", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler"] },
+  { id: "stock", name: "NoxStock", tagline: "Stok & depo", home: "/urunler", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler", "/satin-alma-onerisi"] },
   { id: "sales", name: "NoxSales", tagline: "Satış & POS", home: "/pos", paths: ["/pos", "/faturalar", "/irsaliyeler"] },
-  { id: "finance", name: "NoxFinance", tagline: "Cari & finans", home: "/cariler", paths: ["/cariler", "/kasa-banka", "/tahsilatlar", "/cek-senet", "/raporlar"] },
+  { id: "finance", name: "NoxFinance", tagline: "Cari & finans", home: "/cariler", paths: ["/cariler", "/kasa-banka", "/tahsilatlar", "/cek-senet", "/vade-takibi", "/raporlar"] },
 ];
 
 export function appForPath(path: string): AppId {
