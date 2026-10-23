@@ -32,3 +32,6 @@
 - Memberships change only via owner-protected RPCs; page/action permissions are per-member arrays (role defaults, owner/guest full) checked by has_company_permission in RPCs, RLS and triggers, mirrored in src/lib/permissions.ts. Why: access is dynamic but never browser-granted.
 - Subdirectories have their own AGENTS.md; read it before changing files there.
 - Each page belongs to one Nox Cloud app (src/lib/apps.ts); AppShell shows the switcher and active app's menu. Why: explicit module ownership.
+- Shared cross-page reads live as queryOptions in src/lib/queries.ts (keys prefix-compatible with existing invalidations); pages migrate to it incrementally. Why: one source per reused read without a big-bang rewrite.
+- Nox Cloud is the platform brand (BrandLogo, titles "| Nox Cloud"); NoxStock/NoxSales/NoxFinance are apps. Browser storage keys stay `noxstock.*` and the backup format is unchanged. Why: rebranding must not reset saved company/theme or break existing backups.
+- Pages render their title bar through PageHeader/EmptyState (src/components/PageHeader.tsx) via AppShell. Why: consistent headers and empty lists.
