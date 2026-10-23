@@ -22,6 +22,7 @@ import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
 import { Route as PersonelRouteImport } from './routes/personel'
 import { Route as PosRouteImport } from './routes/pos'
 import { Route as RaporlarRouteImport } from './routes/raporlar'
+import { Route as SatinAlmaOnerisiRouteImport } from './routes/satin-alma-onerisi'
 import { Route as SayimRouteImport } from './routes/sayim'
 import { Route as StokHareketleriRouteImport } from './routes/stok-hareketleri'
 import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
@@ -99,6 +100,11 @@ const RaporlarRoute = RaporlarRouteImport.update({
   path: '/raporlar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SatinAlmaOnerisiRoute = SatinAlmaOnerisiRouteImport.update({
+  id: '/satin-alma-onerisi',
+  path: '/satin-alma-onerisi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SayimRoute = SayimRouteImport.update({
   id: '/sayim',
   path: '/sayim',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
+  '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
+  '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
+  '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/personel'
     | '/pos'
     | '/raporlar'
+    | '/satin-alma-onerisi'
     | '/sayim'
     | '/stok-hareketleri'
     | '/tahsilatlar'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/personel'
     | '/pos'
     | '/raporlar'
+    | '/satin-alma-onerisi'
     | '/sayim'
     | '/stok-hareketleri'
     | '/tahsilatlar'
@@ -302,6 +313,7 @@ export interface FileRouteTypes {
     | '/personel'
     | '/pos'
     | '/raporlar'
+    | '/satin-alma-onerisi'
     | '/sayim'
     | '/stok-hareketleri'
     | '/tahsilatlar'
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   PersonelRoute: typeof PersonelRoute
   PosRoute: typeof PosRoute
   RaporlarRoute: typeof RaporlarRoute
+  SatinAlmaOnerisiRoute: typeof SatinAlmaOnerisiRoute
   SayimRoute: typeof SayimRoute
   StokHareketleriRoute: typeof StokHareketleriRoute
   TahsilatlarRoute: typeof TahsilatlarRoute
@@ -435,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RaporlarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/satin-alma-onerisi': {
+      id: '/satin-alma-onerisi'
+      path: '/satin-alma-onerisi'
+      fullPath: '/satin-alma-onerisi'
+      preLoaderRoute: typeof SatinAlmaOnerisiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sayim': {
       id: '/sayim'
       path: '/sayim'
@@ -529,6 +549,7 @@ const rootRouteChildren: RootRouteChildren = {
   PersonelRoute: PersonelRoute,
   PosRoute: PosRoute,
   RaporlarRoute: RaporlarRoute,
+  SatinAlmaOnerisiRoute: SatinAlmaOnerisiRoute,
   SayimRoute: SayimRoute,
   StokHareketleriRoute: StokHareketleriRoute,
   TahsilatlarRoute: TahsilatlarRoute,

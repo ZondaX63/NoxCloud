@@ -15,3 +15,12 @@
 - Önceki kur kararı korunur: TCMB Döviz Satış, ek marj yok, cari ve faturalar TRY.
 - Kullanıcı talebi: Genişletme Faz 2–6 aynı çalışma içinde sırayla tamamlanacak; güvenlik ve uçtan uca kontroller korunacak.
 - Sınırlar: Türkçe arayüz; irsaliye mevcut fatura stok hareketini tekrar yazmaz; kısmi belge dönüşümü yok. Yedekte görsel dosyaları, üyelikler ve şirketin vergi kimliği aktarılmaz; dış JSON içe yüklenmez. Termal çıktı hazırlanır, fiziksel yazıcı testi yapılmadı.
+
+## Nox Cloud Master Roadmap — sırayla
+- [x] Paket 6a: Vade takibi & alacak/borç yaşlandırma, bekleyen çek/senet vadeleri
+- [x] Paket 6b: Kritik stok & satın alma önerisi (satış hızı, tedarikçi grubu, CSV)
+- [ ] Paket 3: İadeyi orijinal faturaya bağlama sihirbazı (kısmi iade)
+- [ ] Paket 5: Global arama (ürün/OEM/cari/belge no)
+- [ ] Paket 4.2: Müşteri notları ve takip görevleri
+- [ ] Paket 7: Çoklu depo ve depolar arası transfer
+- [ ] Paket 6c: Uygulama içi bildirim merkezi (kritik stok, vade)
