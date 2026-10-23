@@ -1,0 +1,15 @@
+node_modules
+.git
+.output
+dist
+.nitro
+.tanstack
+.wrangler
+.workspace
+.lovable
+.env
+.env.*
+!.env.example
+*.log
+supabase/tests
+tsconfig.tsbuildinfo
