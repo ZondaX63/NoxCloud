@@ -61,6 +61,15 @@ function AuthPage() {
   }
 
   async function google() {
+    // Self-hosted production builds set VITE_AUTH_PROVIDER=supabase; Lovable dev/preview keeps the default broker flow.
+    if (import.meta.env["VITE_AUTH_PROVIDER"] === "supabase") {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) toast.error(errMsg(error));
+      return;
+    }
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (result.error) toast.error(errMsg(result.error));
   }

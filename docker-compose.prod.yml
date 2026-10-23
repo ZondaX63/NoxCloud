@@ -1,0 +1,166 @@
+# NoxCloud independent production stack (Oracle Cloud). Usage: see deploy/README_SERVER.md
+# All ports bind to 127.0.0.1 only; Caddy on the host terminates TLS and routes paths.
+# Data lives in named volumes (noxcloud_pgdata, noxcloud_storage). NEVER run `down -v` or `volume prune`.
+name: noxcloud-prod
+
+x-env: &env
+  env_file: .env.production
+
+services:
+  db:
+    image: supabase/postgres:15.8.1.060
+    container_name: noxcloud_db
+    restart: unless-stopped
+    <<: *env
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env.production}
+      POSTGRES_DB: postgres
+      PGPORT: 5432
+    volumes:
+      - noxcloud_pgdata:/var/lib/postgresql/data
+      - ./deploy/db/roles.sh:/docker-entrypoint-initdb.d/init-scripts/99-noxcloud-roles.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [noxcloud]
+
+  auth:
+    image: supabase/gotrue:v2.170.0
+    container_name: noxcloud_auth
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${SITE_URL}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${SITE_URL},${SITE_URL}/**
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${MAILER_AUTOCONFIRM:-false}
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-Nox Cloud}
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${SITE_URL}/auth/v1/callback
+    ports:
+      - "127.0.0.1:${AUTH_PORT:-9910}:9999"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [noxcloud]
+
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: noxcloud_rest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,storage
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+    ports:
+      - "127.0.0.1:${REST_PORT:-3110}:3000"
+    networks: [noxcloud]
+
+  storage:
+    image: supabase/storage-api:v1.11.13
+    container_name: noxcloud_storage
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      rest: { condition: service_started }
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - noxcloud_storage:/var/lib/storage
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-5010}:5000"
+    networks: [noxcloud]
+
+  migrate:
+    image: postgres:15-alpine
+    container_name: noxcloud_migrate
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+      auth: { condition: service_healthy }
+      storage: { condition: service_started }
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+    volumes:
+      - ./deploy/db/migrate.sh:/migrate.sh:ro
+      - ./deploy/db/init_schema.sql:/migrations/init_schema.sql:ro
+      - ./deploy/migrations:/migrations/incremental:ro
+    entrypoint: ["sh", "/migrate.sh"]
+    networks: [noxcloud]
+
+  app:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${SITE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
+        VITE_SUPABASE_PROJECT_ID: noxcloud-prod
+        VITE_AUTH_PROVIDER: supabase
+    image: noxcloud-app:${APP_TAG:-latest}
+    container_name: noxcloud_app
+    restart: unless-stopped
+    environment:
+      SUPABASE_URL: ${SITE_URL}
+      SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      LOVABLE_CRON_SECRET: ${CRON_SECRET}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3100}:3000"
+    networks: [noxcloud]
+
+volumes:
+  noxcloud_pgdata:
+    name: noxcloud_pgdata
+  noxcloud_storage:
+    name: noxcloud_storage
+
+networks:
+  noxcloud:
+    name: noxcloud_net
