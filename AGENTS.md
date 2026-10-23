@@ -20,7 +20,7 @@
 - Instruments affect cash and invoice balances only on settlement, through document_pay. Why: receiving a cheque is not receiving cash.
 - Profit uses frozen line cost (latest prior purchase, else card cost at document date); missing costs stay flagged. Why: price edits must not rewrite profit history.
 - Operations use tenant-scoped request records bound to exact payloads; counts reject stale stock; conversions are full-quantity, single-use. Why: retries must not post different or duplicate effects.
-- Delivery notes reference already-posted invoices and never post additional stock. Why: shipping an invoiced sale must not deduct inventory twice.
+- Delivery notes reference posted invoices and never move stock. Why: no double deduction.
 - Company backups are owner-only DB snapshots restored atomically into a new company (remapped ids, no images/memberships); uploaded JSON is never executed. Why: ledgers and balances cannot be forged.
 - Document numbers are assigned by a BEFORE INSERT trigger from per-tenant prefixes in company_settings and a yearly counter table, skipped during trusted restore. Why: every creation path (invoice, POS, conversion, delivery note) gets gap-safe numbering in one place.
 - Partner-to-partner offsets (cari virman) go through the partner_transfer RPC only, never through cash accounts. Why: balance moves must be atomic, idempotent and audited.
