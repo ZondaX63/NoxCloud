@@ -29,6 +29,9 @@ describe("satın alma önerisi", () => {
     const s = purchaseSuggestions([{ id: "a", quantity: 3, critical_stock_level: 5, is_active: true }], new Map([["a", 90]]));
     expect(s[0]?.suggested).toBe(27);
   });
+  it("barkod girilmiş gibi hatalı kritik seviyeyi atlar", () => {
+    expect(purchaseSuggestions([{ id: "a", quantity: 0, critical_stock_level: 986494488, is_active: true }], new Map())).toEqual([]);
+  });
   it("yeterli stoklu ürünü önermez", () => {
     expect(purchaseSuggestions([{ id: "a", quantity: 50, critical_stock_level: 5, is_active: true }], new Map())).toEqual([]);
   });

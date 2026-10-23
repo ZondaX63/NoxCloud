@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/PageHeader";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, qty } from "@/lib/format";
 import { companyRows } from "@/lib/operations";
-import { purchaseSuggestions } from "@/lib/insights";
+import { MAX_SANE_CRITICAL, purchaseSuggestions } from "@/lib/insights";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -60,6 +60,7 @@ function Page() {
     return s ? q.data.partners.find((p) => p.id === s.business_partner_id)?.name ?? "—" : "Tedarikçi atanmamış";
   };
   const zero = q.data.products.filter((p) => p.is_active && Number(p.quantity) <= 0).length;
+  const bad = q.data.products.filter((p) => Number(p.critical_stock_level) > MAX_SANE_CRITICAL);
   const rows = list.map((s) => ({ ...s, p: prod(s.productId)!, supplier: supplier(s.productId) })).sort((a, b) => a.supplier.localeCompare(b.supplier, "tr"));
 
   function exportCsv() {
@@ -79,6 +80,7 @@ function Page() {
         <label className="text-sm">Kapsama süresi (gün)<Input type="number" min={7} max={180} className="mt-1 w-32" value={cover} onChange={(e) => setCover(Math.max(1, Number(e.target.value) || 30))} /></label>
         <Button variant="outline" disabled={!rows.length} onClick={exportCsv}>Excel'e aktar (CSV)</Button>
       </div>
+      {bad.length > 0 && <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">{bad.length} üründe kritik stok seviyesi hatalı görünüyor (ör. {bad.slice(0, 3).map((p) => p.sku).join(", ")}); bu ürünler öneriye katılmadı. Ürün kartından düzeltebilirsiniz.</p>}
       {rows.length === 0 ? <EmptyState title="Şu an satın alma gerektiren ürün yok" description="Kritik stok seviyesinin altına düşen veya hızlı satılan ürünler burada listelenir." /> : (
         <div className="overflow-x-auto rounded-xl border bg-card"><Table><TableHeader><TableRow><TableHead>Tedarikçi</TableHead><TableHead>Ürün</TableHead><TableHead className="text-right">Stok</TableHead><TableHead className="text-right">Kritik</TableHead><TableHead className="text-right">{PERIOD} gün satış</TableHead><TableHead className="text-right">Önerilen</TableHead></TableRow></TableHeader><TableBody>
           {rows.map((r) => (

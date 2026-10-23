@@ -35,6 +35,9 @@ export function agingReport(docs: AgingDoc[], today = new Date()): AgingRow[] {
   return [...map.values()].sort((a, b) => b.total - a.total);
 }
 
+/** Bu değerin üstündeki kritik seviye, eski aktarımdan kalan hatalı veri sayılır (ör. barkod girilmiş). */
+export const MAX_SANE_CRITICAL = 10000;
+
 export type SuggestProduct = { id: string; quantity: number | string; critical_stock_level: number | string; is_active: boolean };
 export type Suggestion = { productId: string; stock: number; critical: number; sold: number; dailyRate: number; suggested: number };
 
@@ -44,6 +47,7 @@ export function purchaseSuggestions(products: SuggestProduct[], soldByProduct: M
   for (const p of products) {
     if (!p.is_active) continue;
     const stock = Number(p.quantity), critical = Number(p.critical_stock_level);
+    if (critical > MAX_SANE_CRITICAL) continue;
     const sold = soldByProduct.get(p.id) ?? 0;
     const dailyRate = sold / periodDays;
     if (stock > critical && !(dailyRate > 0 && stock < dailyRate * 7)) continue;
