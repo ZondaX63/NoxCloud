@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState , useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, ArrowUpDown, Tags } from "lucide-react";
@@ -59,6 +59,7 @@ export const Route = createFileRoute("/urunler")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s.q === "string" && s.q ? { q: s.q } : {}),
   component: ProductsRoute,
 });
 
@@ -87,7 +88,9 @@ function ProductsPage({
   setEditing: (p: Product | "new" | null) => void;
 }) {
   const companyId = useCompanyId();
-  const [q, setQ] = useState("");
+  const initialQ = Route.useSearch().q ?? "";
+  const [q, setQ] = useState(initialQ);
+  useEffect(() => setQ(initialQ), [initialQ]);
   const [adjusting, setAdjusting] = useState<Product | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [tab, setTab] = useState("all");
