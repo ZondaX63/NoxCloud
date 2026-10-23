@@ -21,10 +21,12 @@ import {
   KeyRound,
   CalendarClock,
   ShoppingCart,
+  Warehouse,
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { PageHeader } from "@/components/PageHeader";
 import { Partner360Provider } from "@/components/partners/Partner360Drawer";
+import { GlobalSearch } from "@/components/GlobalSearch";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -69,6 +71,7 @@ const NAV = [
   { to: "/kullanicilar", label: "Kullanıcı Yetkileri", icon: Shield },
   { to: "/stok-hareketleri", label: "Stok Hareketleri", icon: ClipboardList },
   { to: "/sayim", label: "Stok Sayımı", icon: ClipboardList },
+  { to: "/depolar", label: "Depolar & Transfer", icon: Warehouse },
   { to: "/etiketler", label: "Barkod & Raf Etiketi", icon: ScanBarcode },
   { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
   { to: "/personel", label: "Personel", icon: UserRound },
@@ -166,6 +169,7 @@ function Shell({
     return access.isLoading && !companyId ? <FullScreenLoader /> : <AdminOrOnboarding />;
 
   return (
+    <Partner360Provider>
     <div className="flex min-h-screen bg-background">
       <aside className="hidden print:!hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
         <BrandLogo className="px-5 py-5" />
@@ -274,6 +278,7 @@ function Shell({
           actions={
             <>
               {actions}
+              <GlobalSearch />
               <WorkspaceTools />
             </>
           }
@@ -285,11 +290,12 @@ function Shell({
               Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin.
             </div>
           ) : (
-            <Partner360Provider>{children}</Partner360Provider>
+            children
           )}
         </main>
       </div>
     </div>
+    </Partner360Provider>
   );
 }
 

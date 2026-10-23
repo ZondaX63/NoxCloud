@@ -13,15 +13,16 @@ export function WorkspaceTools() {
   const [dark, setDark] = useState(false);
   useEffect(() => { const value = localStorage.getItem("noxstock.theme") === "dark"; setDark(value); document.documentElement.classList.toggle("dark", value); }, []);
   const alerts = useQuery({ queryKey: ["workspace-alerts", cid], refetchInterval: 60000, queryFn: async () => {
-    const [products, documents, instruments] = await Promise.all([
+    const [products, documents, instruments, tasks] = await Promise.all([
       supabase.from("products").select("id,name,quantity,critical_stock_level").eq("company_id", cid).eq("is_active", true).gt("critical_stock_level", 0),
       supabase.from("documents").select("id,doc_number,due_date").eq("company_id", cid).in("status", ["approved", "partially_paid"]).lt("due_date", new Date().toISOString()),
       supabase.from("payment_instruments").select("id,due_date").eq("company_id", cid).eq("status", "pending").lt("due_date", new Date().toISOString().slice(0,10)),
+      supabase.from("partner_notes").select("id,body,due_date").eq("company_id", cid).eq("kind", "task").eq("done", false).lte("due_date", new Date().toISOString().slice(0,10)).limit(50),
     ]);
-    if (products.error || documents.error || instruments.error) throw products.error || documents.error || instruments.error;
-    return { stock: products.data.filter(p => Number(p.quantity) <= Number(p.critical_stock_level)), overdue: documents.data, instruments: instruments.data };
+    if (products.error || documents.error || instruments.error || tasks.error) throw products.error || documents.error || instruments.error || tasks.error;
+    return { stock: products.data.filter(p => Number(p.quantity) <= Number(p.critical_stock_level)), overdue: documents.data, instruments: instruments.data, tasks: tasks.data };
   } });
-  const count = (alerts.data?.stock.length ?? 0) + (alerts.data?.overdue.length ?? 0) + (alerts.data?.instruments.length ?? 0);
+  const count = (alerts.data?.stock.length ?? 0) + (alerts.data?.overdue.length ?? 0) + (alerts.data?.instruments.length ?? 0) + (alerts.data?.tasks.length ?? 0);
   return <div className="flex items-center gap-1">
     <span className="mr-2 text-xs font-medium text-muted-foreground">TR</span>
     <Button size="icon" variant="ghost" aria-label={dark ? "Açık tema" : "Koyu tema"} title={dark ? "Açık tema" : "Koyu tema"} onClick={() => { const next = !dark; setDark(next); localStorage.setItem("noxstock.theme", next ? "dark" : "light"); document.documentElement.classList.toggle("dark", next); }}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</Button>

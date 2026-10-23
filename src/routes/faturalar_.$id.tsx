@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { PaymentDialog } from "@/components/PaymentDialog";
+import { ReturnDialog } from "@/components/documents/ReturnDialog";
 import { useCompany } from "@/lib/company";
 import { DOC_STATUS_LABEL, DOC_TYPE_LABEL, dateTime, errMsg, money, qty, newOperationKey } from "@/lib/format";
 import { Label } from "@/components/ui/label";
@@ -52,6 +53,7 @@ function DocDetail() {
   const qc = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [deliveryOpen,setDeliveryOpen]=useState(false);
@@ -96,8 +98,10 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button>)}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
+      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&<Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button>}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 print:hidden"><div className="text-sm">Ödenen: <span className="num">{money(d.paid_amount)}</span> · Kalan: <span className="num">{money(Number(d.grand_total) - Number(d.paid_amount))}</span></div>{["approved", "partially_paid"].includes(d.status) && Number(d.grand_total) > Number(d.paid_amount) && <Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button>}</div>}
+      {returnOpen && <ReturnDialog doc={d} onClose={() => setReturnOpen(false)} />}
+      {d.source_document_id && <p className="text-sm print:hidden">Kaynak belge: <Link to="/faturalar/$id" params={{ id: d.source_document_id }} className="underline">orijinal belgeyi aç</Link></p>}
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (
         <div className="flex justify-end print:hidden">

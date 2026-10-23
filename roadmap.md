@@ -19,8 +19,14 @@
 ## Nox Cloud Master Roadmap — sırayla
 - [x] Paket 6a: Vade takibi & alacak/borç yaşlandırma, bekleyen çek/senet vadeleri
 - [x] Paket 6b: Kritik stok & satın alma önerisi (satış hızı, tedarikçi grubu, CSV)
-- [ ] Paket 3: İadeyi orijinal faturaya bağlama sihirbazı (kısmi iade)
-- [ ] Paket 5: Global arama (ürün/OEM/cari/belge no)
-- [ ] Paket 4.2: Müşteri notları ve takip görevleri
-- [ ] Paket 7: Çoklu depo ve depolar arası transfer
-- [ ] Paket 6c: Uygulama içi bildirim merkezi (kritik stok, vade)
+- [x] Paket 3: İadeyi orijinal faturaya bağlama sihirbazı (kısmi iade)
+- [x] Paket 5: Global arama (ürün/OEM/cari/belge no)
+- [x] Paket 4.2: Müşteri notları ve takip görevleri
+- [x] Paket 7: Çoklu depo ve depolar arası transfer
+- [x] Paket 6c: Uygulama içi bildirim merkezi (kritik stok, vade)
+- [x] Zararına satışa izin: ürün kartında maliyet/min. kâr altı fiyat yalnızca uyarı verir
+- [ ] Depo bazlı satış/sayım (şimdilik satış ve sayım ana depodan) — sonraki adım
+- [ ] Cari mutabakat mektubu (PDF) — sonraki adım
+- [ ] e-Fatura / e-Arşiv / e-İrsaliye — entegratör hesabı (ör. GİB özel entegratör) ve API anahtarı gerekiyor
+- [ ] İki aşamalı doğrulama, SSO, IP politikaları (Could) — sonraya
+- [ ] Şirketler arası / konsolide rapor (Could) — sonraya

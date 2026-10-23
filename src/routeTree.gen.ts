@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AyarlarRouteImport } from './routes/ayarlar'
 import { Route as CarilerRouteImport } from './routes/cariler'
 import { Route as CekSenetRouteImport } from './routes/cek-senet'
+import { Route as DepolarRouteImport } from './routes/depolar'
 import { Route as EtiketlerRouteImport } from './routes/etiketler'
 import { Route as FaturalarRouteImport } from './routes/faturalar'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
@@ -58,6 +59,11 @@ const CarilerRoute = CarilerRouteImport.update({
 const CekSenetRoute = CekSenetRouteImport.update({
   id: '/cek-senet',
   path: '/cek-senet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DepolarRoute = DepolarRouteImport.update({
+  id: '/depolar',
+  path: '/depolar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EtiketlerRoute = EtiketlerRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/ayarlar': typeof AyarlarRoute
   '/cariler': typeof CarilerRoute
   '/cek-senet': typeof CekSenetRoute
+  '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/ayarlar': typeof AyarlarRoute
   '/cariler': typeof CarilerRoute
   '/cek-senet': typeof CekSenetRoute
+  '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/ayarlar': typeof AyarlarRoute
   '/cariler': typeof CarilerRoute
   '/cek-senet': typeof CekSenetRoute
+  '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
@@ -251,6 +260,7 @@ export interface FileRouteTypes {
     | '/ayarlar'
     | '/cariler'
     | '/cek-senet'
+    | '/depolar'
     | '/etiketler'
     | '/faturalar'
     | '/irsaliyeler'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/ayarlar'
     | '/cariler'
     | '/cek-senet'
+    | '/depolar'
     | '/etiketler'
     | '/faturalar'
     | '/irsaliyeler'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/ayarlar'
     | '/cariler'
     | '/cek-senet'
+    | '/depolar'
     | '/etiketler'
     | '/faturalar'
     | '/irsaliyeler'
@@ -333,6 +345,7 @@ export interface RootRouteChildren {
   AyarlarRoute: typeof AyarlarRoute
   CarilerRoute: typeof CarilerRoute
   CekSenetRoute: typeof CekSenetRoute
+  DepolarRoute: typeof DepolarRoute
   EtiketlerRoute: typeof EtiketlerRoute
   FaturalarRoute: typeof FaturalarRoute
   IrsaliyelerRoute: typeof IrsaliyelerRoute
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/cek-senet'
       fullPath: '/cek-senet'
       preLoaderRoute: typeof CekSenetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/depolar': {
+      id: '/depolar'
+      path: '/depolar'
+      fullPath: '/depolar'
+      preLoaderRoute: typeof DepolarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/etiketler': {
@@ -541,6 +561,7 @@ const rootRouteChildren: RootRouteChildren = {
   AyarlarRoute: AyarlarRoute,
   CarilerRoute: CarilerRoute,
   CekSenetRoute: CekSenetRoute,
+  DepolarRoute: DepolarRoute,
   EtiketlerRoute: EtiketlerRoute,
   FaturalarRoute: FaturalarRoute,
   IrsaliyelerRoute: IrsaliyelerRoute,
