@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { CompanyProvider, useCompany } from "@/lib/company";
 import { errMsg } from "@/lib/format";
 import { pageAllowed, usePermissions } from "@/lib/permissions";
+import { APPS, appForPath } from "@/lib/apps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,13 +35,7 @@ const NAV = [
   { to: "/personel", label: "Personel", icon: UserRound },
   { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
 ] as const;
-const GROUPS = [
-  { label: "Genel", paths: ["/", "/pos"] },
-  { label: "Ürün & stok", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/etiketler"] },
-  { label: "Ticari işlemler", paths: ["/faturalar", "/irsaliyeler", "/cariler"] },
-  { label: "Finans", paths: ["/kasa-banka", "/tahsilatlar", "/cek-senet", "/raporlar"] },
-  { label: "Yönetim", paths: ["/personel", "/kullanicilar", "/ayarlar"] },
-];
+const GROUPS = APPS.map((a) => ({ id: a.id, label: a.name, paths: a.paths }));
 
 function FullScreenLoader() {
   return (
