@@ -76,7 +76,7 @@ function Partner360({ partnerId, onNavigate }: { partnerId: string; onNavigate: 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm" variant="outline" onClick={onNavigate}><Link to="/cariler/$id" params={{ id: p.id }}><ScrollText className="mr-2 size-4" />Tam ekstre</Link></Button>
-        {can("documents.create") && <Button asChild size="sm" variant="outline" onClick={onNavigate}><Link to="/faturalar/yeni"><FileText className="mr-2 size-4" />Yeni belge</Link></Button>}
+        {can("documents.create") && <Button asChild size="sm" variant="outline" onClick={onNavigate}><Link to="/faturalar/yeni" search={{ tur: "sale_invoice" }}><FileText className="mr-2 size-4" />Yeni belge</Link></Button>}
         {can("payments.manage") && <Button asChild size="sm" variant="outline" onClick={onNavigate}><Link to="/tahsilatlar">Tahsilat / ödeme</Link></Button>}
       </div>
       {showDocs || showFinance ? (
