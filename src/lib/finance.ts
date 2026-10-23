@@ -21,5 +21,5 @@ export function useFinanceData() {
 }
 
 export function financeHead(title: string, description: string) {
-  return { meta: [{ title: `${title} | NoxStock` }, { name: "description", content: description }, { property: "og:title", content: `${title} | NoxStock` }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
+  return { meta: [{ title: `${title} | Nox Cloud` }, { name: "description", content: description }, { property: "og:title", content: `${title} | Nox Cloud` }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
 }

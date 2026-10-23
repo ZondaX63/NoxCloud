@@ -22,9 +22,9 @@ type DialogKind = "account" | "income" | "expense" | "transfer" | null;
 export const Route = createFileRoute("/kasa-banka")({
   head: () => ({
     meta: [
-      { title: "Kasa & Banka | NoxStock" },
+      { title: "Kasa & Banka | Nox Cloud" },
       { name: "description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
-      { property: "og:title", content: "Kasa & Banka | NoxStock" },
+      { property: "og:title", content: "Kasa & Banka | Nox Cloud" },
       { property: "og:description", content: "Nakit, banka ve kredi kartı hesapları; para giriş, çıkış ve virman işlemleri." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

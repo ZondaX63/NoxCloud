@@ -13,10 +13,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Giriş | NoxStock" },
-      { name: "description", content: "NoxStock hesabınıza giriş yapın veya yeni hesap oluşturun." },
-      { property: "og:title", content: "Giriş | NoxStock" },
-      { property: "og:description", content: "NoxStock hesabınıza giriş yapın veya yeni hesap oluşturun." },
+      { title: "Giriş | Nox Cloud" },
+      { name: "description", content: "Nox Cloud hesabınıza giriş yapın veya yeni hesap oluşturun." },
+      { property: "og:title", content: "Giriş | Nox Cloud" },
+      { property: "og:description", content: "Nox Cloud hesabınıza giriş yapın veya yeni hesap oluşturun." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -70,13 +70,13 @@ function AuthPage() {
       <div className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground md:flex">
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-sidebar-primary font-mono font-bold text-sidebar-primary-foreground">N</div>
-          <span className="text-xl font-semibold">NoxStock</span>
+          <span className="text-xl font-semibold">Nox Cloud</span>
         </div>
         <div className="space-y-4">
           <p className="text-3xl font-semibold leading-tight">Stok, cari ve kasanız<br />tek defterde.</p>
           <p className="max-w-sm text-sidebar-foreground/70">Ürünlerinizi OEM koduyla bulun, müşteri ve tedarikçi bakiyelerini izleyin, kasa ve bankanızı güvenle yönetin.</p>
         </div>
-        <p className="font-mono text-xs text-sidebar-foreground/50">© NoxStock</p>
+        <p className="font-mono text-xs text-sidebar-foreground/50">© Nox Cloud</p>
       </div>
 
       <div className="flex items-center justify-center p-6">

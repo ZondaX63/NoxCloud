@@ -45,12 +45,12 @@ type Product = Tables<"products">;
 export const Route = createFileRoute("/urunler")({
   head: () => ({
     meta: [
-      { title: "Ürün & Stok | NoxStock" },
+      { title: "Ürün & Stok | Nox Cloud" },
       {
         name: "description",
         content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin.",
       },
-      { property: "og:title", content: "Ürün & Stok | NoxStock" },
+      { property: "og:title", content: "Ürün & Stok | Nox Cloud" },
       {
         property: "og:description",
         content: "Ürünleri SKU, barkod veya OEM koduyla arayın; stok ve fiyatları yönetin.",

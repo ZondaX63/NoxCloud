@@ -12,9 +12,9 @@ import { Badge } from "@/components/ui/badge";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Özet | NoxStock" },
+      { title: "Özet | Nox Cloud" },
       { name: "description", content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda." },
-      { property: "og:title", content: "NoxStock — Stok, cari ve kasa yönetimi" },
+      { property: "og:title", content: "Nox Cloud — Stok, satış ve finans platformu" },
       { property: "og:description", content: "Kasa bakiyeleri, kritik stok uyarıları ve son hareketler tek ekranda." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -18,9 +18,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "Platform Yönetimi | NoxStock" },
+      { title: "Platform Yönetimi | Nox Cloud" },
       { name: "description", content: "Şirketler, lisans süreleri, ödemeler ve misafir denetim girişi." },
-      { property: "og:title", content: "Platform Yönetimi | NoxStock" },
+      { property: "og:title", content: "Platform Yönetimi | Nox Cloud" },
       { property: "og:description", content: "Şirketler, lisans süreleri, ödemeler ve misafir denetim girişi." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -18,9 +18,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export const Route = createFileRoute("/faturalar_/$id")({
   head: () => ({
     meta: [
-      { title: "Belge Detayı | NoxStock" },
+      { title: "Belge Detayı | Nox Cloud" },
       { name: "description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
-      { property: "og:title", content: "Belge Detayı | NoxStock" },
+      { property: "og:title", content: "Belge Detayı | Nox Cloud" },
       { property: "og:description", content: "Fatura ve belge detayı, kalemler ve yazdırma." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
