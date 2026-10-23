@@ -33,3 +33,4 @@
 
 - Multi-warehouse keeps products.quantity as the total; non-main warehouses hold allocations in warehouse_stock moved only via warehouse_transfer, and main = total − allocations. Why: existing sales/purchase/count posting stays unchanged and atomic.
 - Returns are created only through document_return_create, linked by source_document_id, copying original price/discount/VAT and capped at sold minus non-cancelled returns. Why: partial returns must not exceed the invoice or reprice it.
+- Query cache keeps staleTime 0 (instant cached render + background refetch) with intent preloading; long lists paginate client-side via ListPagination/usePagination (10/25/50/100). Why: fast navigation without ever hiding fresh balances or stock.

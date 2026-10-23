@@ -1,4 +1,5 @@
-import { useState , useEffect } from "react";
+import { useState, useEffect, useMemo, useDeferredValue } from "react";
+import { ListPagination, usePagination } from "@/components/ListPagination";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, ArrowUpDown, Tags } from "lucide-react";
@@ -138,24 +139,32 @@ function ProductsPage({
       return rows;
     },
   });
-  const products = list.data ?? [];
-  const prices = new Map(products.map((p) => [p.id, productPricing(p, rates.data)]));
+  const products = useMemo(() => list.data ?? [], [list.data]);
+  const prices = useMemo(
+    () => new Map(products.map((p) => [p.id, productPricing(p, rates.data)])),
+    [products, rates.data],
+  );
+  const codeMap = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const c of codes.data ?? []) {
+      const arr = m.get(c.product_id) ?? [];
+      arr.push(c.code);
+      m.set(c.product_id, arr);
+    }
+    return m;
+  }, [codes.data]);
+  const dq = useDeferredValue(q);
   const low = (p: Product) => Number(p.quantity) <= Number(p.critical_stock_level);
-  const visible = products.filter((p) => {
+  const visible = useMemo(() => products.filter((p) => {
     const price = prices.get(p.id);
-    const query = q.trim().toLocaleLowerCase("tr-TR");
-    const norm = q.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    const query = dq.trim().toLocaleLowerCase("tr-TR");
+    const norm = dq.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     const matches =
       !query ||
       [p.name, p.sku, p.barcode ?? ""].some((x) => x.toLocaleLowerCase("tr-TR").includes(query)) ||
       (!!norm &&
-        codes.data?.some(
-          (c) =>
-            c.product_id === p.id &&
-            c.code
-              .replace(/[^a-zA-Z0-9]/g, "")
-              .toUpperCase()
-              .includes(norm),
+        (codeMap.get(p.id) ?? []).some((c) =>
+          c.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().includes(norm),
         ));
     return (
       matches &&
@@ -171,7 +180,8 @@ function ProductsPage({
         (tab === "incomplete" && (!p.barcode || !p.brand || !p.category)) ||
         (tab === "low" && low(p)))
     );
-  });
+  }), [products, prices, codeMap, dq, brand, category, status, min, max, tab]);
+  const pg = usePagination(visible, `${dq}|${brand}|${category}|${status}|${min}|${max}|${tab}`, 25);
   const values = [
     { label: "Toplam ürün", value: String(products.length) },
     {
@@ -327,9 +337,9 @@ function ProductsPage({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map((p) => {
+            {pg.rows.map((p) => {
               const price = prices.get(p.id);
-              const oem = codes.data?.filter((c) => c.product_id === p.id).map((c) => c.code);
+              const oem = codeMap.get(p.id);
               return (
                 <TableRow key={p.id}>
                   <TableCell className="min-w-52">
@@ -428,6 +438,7 @@ function ProductsPage({
           </TableBody>
         </Table>
       </div>
+      <ListPagination {...pg} />
       <div className="text-xs text-muted-foreground">
         {visible.length} / {products.length} ürün
       </div>
