@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PrintFooter, PrintHeader, PrintParty, PrintSignatures } from "@/components/print/PrintParts";
+import { amountInWords } from "@/lib/amount-words";
 
 export const Route = createFileRoute("/faturalar_/$id")({
   head: () => ({
@@ -108,65 +109,46 @@ function DocDetail() {
           <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button>
         </div>
       )}
-      <div className="document-print rounded-lg border bg-card p-4 md:p-8 print:border-0 print:p-0">
-        <div className="flex flex-wrap items-start justify-between gap-6 border-b pb-6">
-          <div>
-            <div className="text-lg font-semibold">{c?.name ?? companyName}</div>
-            <div className="text-xs text-muted-foreground">{[c?.tax_office, c?.tax_number].filter(Boolean).join(" · ")}</div>
-            <p className="text-xs text-muted-foreground">{settings.data?.address}</p><p className="text-xs text-muted-foreground">{settings.data?.phone}</p>
-          </div>
-          <div className="text-right">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">{DOC_TYPE_LABEL[d.type] ?? d.type}</div>
-            <div className="font-mono text-xl font-semibold">{d.doc_number}</div>
-            <Badge className="mt-1" variant={d.status === "cancelled" ? "destructive" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>
-          </div>
+      {d.type === "pos_sale" && <div className="thermal-receipt hidden">
+        <div className="text-center"><div className="font-semibold">{c?.name ?? companyName}</div><div>{settings.data?.address}</div><div>{settings.data?.phone}</div>{c?.tax_number && <div>VKN {c.tax_number}</div>}</div>
+        <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>{d.doc_number}</span><span>{dateTime(d.doc_date)}</span></div><div className="my-1 border-t border-dashed" />
+        {d.document_items.map((it) => <div key={it.id}><div>{it.product_name_snapshot}</div><div className="flex justify-between"><span>{qty(it.quantity)} x {money(it.unit_price, d.currency)}</span><span>{money(it.total, d.currency)}</span></div></div>)}
+        <div className="my-1 border-t border-dashed" /><div className="flex justify-between"><span>KDV</span><span>{money(d.vat_total, d.currency)}</span></div><div className="flex justify-between text-sm font-semibold"><span>TOPLAM</span><span>{money(d.grand_total, d.currency)}</span></div>
+        <div className="my-1 border-t border-dashed" /><p className="whitespace-pre-wrap text-center">{settings.data?.receipt_footer || "Teşekkür ederiz"}</p>
+      </div>}
+      <div className="document-print print-doc relative overflow-hidden rounded-lg border bg-card p-5 shadow-sm md:p-10">
+        {d.status === "cancelled" && <div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-12 rounded border-4 border-destructive px-6 py-2 text-5xl font-bold tracking-widest text-destructive opacity-25">İPTAL</span></div>}
+        <PrintHeader company={{ ...c, name: c?.name ?? companyName, address: settings.data?.address, phone: settings.data?.phone, email: settings.data?.email }} title={DOC_TYPE_LABEL[d.type] ?? d.type} number={d.doc_number}
+          meta={[["Tarih", new Date(d.doc_date).toLocaleDateString("tr-TR")], ...(d.due_date ? [["Vade", new Date(d.due_date).toLocaleDateString("tr-TR")] as [string, string]] : []), ["Para birimi", d.currency], ["Durum", DOC_STATUS_LABEL[d.status] ?? d.status]]} />
+        <div className="grid gap-4 py-5 sm:grid-cols-2 print:grid-cols-2">
+          <PrintParty label={["purchase_invoice", "purchase_order", "sales_return"].includes(d.type) ? "Tedarikçi / Gönderen" : "Sayın / Alıcı"} name={p?.name} lines={[p?.address, p?.phone && `Tel: ${p.phone}`, (p?.tax_office || p?.tax_number) && `VD: ${p?.tax_office || "-"} · VKN/TCKN: ${p?.tax_number || "-"}`]} />
+          {d.description ? <PrintParty label="Açıklama" name="" lines={[d.description]} /> : <div />}
         </div>
-        <div className="grid gap-6 border-b py-6 sm:grid-cols-2">
-          <div>
-            <div className="text-xs text-muted-foreground">Cari</div>
-            <div className="font-medium">{p?.name ?? "-"}</div>
-            <div className="text-xs text-muted-foreground">{[p?.tax_office, p?.tax_number].filter(Boolean).join(" · ")}</div>
-            <div className="text-xs text-muted-foreground">{p?.address}</div>
-          </div>
-          <div className="text-sm sm:text-right">
-            <div><span className="text-muted-foreground">Tarih: </span>{dateTime(d.doc_date)}</div>
-            {d.due_date && <div><span className="text-muted-foreground">Vade: </span>{dateTime(d.due_date)}</div>}
-          </div>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Ürün</TableHead>
-              <TableHead className="text-right">Miktar</TableHead>
-              <TableHead className="text-right">Birim fiyat</TableHead>
-              <TableHead className="text-right">İsk.</TableHead>
-              <TableHead className="text-right">KDV</TableHead>
-              <TableHead className="text-right">Tutar</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {d.document_items.map((it) => (
-              <TableRow key={it.id}>
-                <TableCell><div className="text-sm">{it.product_name_snapshot}</div><div className="font-mono text-xs text-muted-foreground">{it.product_sku_snapshot}</div>{it.fx_currency && it.fx_rate && <div className="num text-xs text-muted-foreground">{money(it.fx_unit_price, it.fx_currency)} · kur {Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}</div>}</TableCell>
-                <TableCell className="num text-right">{qty(it.quantity)} {it.product_unit_snapshot}</TableCell>
-                <TableCell className="num text-right">{money(it.unit_price, d.currency)}</TableCell>
-                <TableCell className="num text-right">%{Number(it.discount_rate)}</TableCell>
-                <TableCell className="num text-right">%{Number(it.vat_rate)}</TableCell>
-                <TableCell className="num text-right">{money(it.total, d.currency)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <div className="mt-6 flex justify-end">
-          <div className="w-64 space-y-1 text-sm">
+        <table className="print-table w-full text-xs">
+          <thead><tr className="bg-primary text-primary-foreground"><th className="w-8 p-2 text-left">#</th><th className="p-2 text-left">Ürün / Hizmet</th><th className="p-2 text-right">Miktar</th><th className="p-2 text-right">Birim fiyat</th><th className="p-2 text-right">İsk.</th><th className="p-2 text-right">KDV</th><th className="p-2 text-right">Tutar</th></tr></thead>
+          <tbody>{d.document_items.map((it, i) => (
+            <tr key={it.id} className="border-b even:bg-muted/50">
+              <td className="num p-2 align-top text-muted-foreground">{i + 1}</td>
+              <td className="p-2 align-top"><div className="font-medium text-foreground">{it.product_name_snapshot}</div><div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div></td>
+              <td className="num whitespace-nowrap p-2 text-right align-top">{qty(it.quantity)} {it.product_unit_snapshot}</td>
+              <td className="num whitespace-nowrap p-2 text-right align-top">{money(it.unit_price, d.currency)}</td>
+              <td className="num p-2 text-right align-top">{Number(it.discount_rate) ? `%${Number(it.discount_rate)}` : "—"}</td>
+              <td className="num p-2 text-right align-top">%{Number(it.vat_rate)}</td>
+              <td className="num whitespace-nowrap p-2 text-right align-top font-medium">{money(it.total, d.currency)}</td>
+            </tr>))}</tbody>
+        </table>
+        <div className="print-keep mt-6 grid gap-6 sm:grid-cols-[1fr_18rem] print:grid-cols-[1fr_18rem]">
+          <div className="self-end rounded-md bg-muted p-3 text-xs italic text-muted-foreground">{amountInWords(d.grand_total, d.currency)}</div>
+          <div className="space-y-1.5 text-sm">
             <Row label="Ara toplam" value={money(d.subtotal, d.currency)} />
             <Row label="İskonto" value={`- ${money(d.discount_total, d.currency)}`} />
             <Row label="KDV" value={money(d.vat_total, d.currency)} />
-            <div className="flex justify-between border-t pt-2 text-base font-semibold"><span>Genel toplam</span><span className="num">{money(d.grand_total, d.currency)}</span></div>
+            <div className="flex justify-between rounded-md bg-primary px-3 py-2 text-base font-semibold text-primary-foreground"><span>Genel toplam</span><span className="num">{money(d.grand_total, d.currency)}</span></div>
+            {Number(d.paid_amount) > 0 && <Row label="Ödenen / Kalan" value={`${money(d.paid_amount, d.currency)} / ${money(Number(d.grand_total) - Number(d.paid_amount), d.currency)}`} />}
           </div>
         </div>
-        {d.description && <p className="mt-6 border-t pt-4 text-sm text-muted-foreground">{d.description}</p>}
-        <p className="mt-5 whitespace-pre-wrap text-xs text-muted-foreground">{d.type==="pos_sale"?settings.data?.receipt_footer:settings.data?.invoice_footer}</p>
+        <PrintSignatures labels={["Teslim eden", "Teslim alan"]} />
+        <PrintFooter note={settings.data?.invoice_footer} />
       </div>
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
