@@ -26,7 +26,11 @@ export const partnerTotalsQuery = (companyId: string) =>
   });
 
 export function summarizeBalances(balances: number[]) {
-  let receivable = 0, payable = 0;
-  for (const b of balances) { if (b > 0) receivable += b; else payable += -b; }
+  let receivable = 0,
+    payable = 0;
+  for (const b of balances) {
+    if (b > 0) receivable += b;
+    else payable += -b;
+  }
   return { receivable, payable };
 }
