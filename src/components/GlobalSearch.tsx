@@ -7,7 +7,8 @@ import { useCompanyId } from "@/lib/company";
 import { DOC_TYPE_LABEL, money } from "@/lib/format";
 import { usePartner360 } from "@/components/partners/Partner360Drawer";
 import { Button } from "@/components/ui/button";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 /** Ctrl/Cmd+K: ürün (ad, SKU, barkod, OEM), cari ve belge numarasında tek arama. */
 export function GlobalSearch() {
@@ -44,7 +45,10 @@ export function GlobalSearch() {
       <Button variant="outline" size="sm" className="gap-2 text-muted-foreground" onClick={() => setOpen(true)} aria-label="Genel arama">
         <Search className="size-4" /><span className="hidden lg:inline">Ara…</span><kbd className="hidden rounded border px-1 text-[10px] lg:inline">Ctrl K</kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="overflow-hidden p-0">
+        <DialogTitle className="sr-only">Genel arama</DialogTitle>
+        <Command shouldFilter={false}>
         <CommandInput placeholder="Ürün, barkod, OEM, cari veya belge no…" value={term} onValueChange={setTerm} />
         <CommandList>
           {!enabled && <p className="p-4 text-sm text-muted-foreground">En az 2 karakter yazın.</p>}
@@ -78,7 +82,9 @@ export function GlobalSearch() {
             </CommandGroup>
           )}
         </CommandList>
-      </CommandDialog>
+      </Command>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
