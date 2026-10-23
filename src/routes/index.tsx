@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { DashboardOverview } from "@/components/DashboardOverview";
 import { useCompanyId } from "@/lib/company";
 import { ACCOUNT_TYPE_LABEL, STOCK_TYPE_LABEL, TX_INFLOW, TX_TYPE_LABEL, dateTime, money, qty } from "@/lib/format";
+import { accountsQuery, partnerTotalsQuery } from "@/lib/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -30,14 +31,7 @@ export const Route = createFileRoute("/")({
 function Dashboard() {
   const companyId = useCompanyId();
 
-  const accounts = useQuery({
-    queryKey: ["accounts", companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("accounts").select("*").eq("company_id", companyId).eq("is_active", true).order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const accounts = useQuery(accountsQuery(companyId, true));
 
   const critical = useQuery({
     queryKey: ["critical-stock", companyId],
@@ -54,19 +48,7 @@ function Dashboard() {
     },
   });
 
-  const partners = useQuery({
-    queryKey: ["partner-totals", companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("business_partners").select("balance").eq("company_id", companyId).limit(1000);
-      if (error) throw error;
-      let receivable = 0, payable = 0;
-      for (const p of data) {
-        const b = Number(p.balance);
-        if (b > 0) receivable += b; else payable += -b;
-      }
-      return { receivable, payable };
-    },
-  });
+  const partners = useQuery(partnerTotalsQuery(companyId));
 
   const txs = useQuery({
     queryKey: ["recent-tx", companyId],
