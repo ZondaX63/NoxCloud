@@ -1,0 +1,3 @@
+- Product catalog pricing is shared through product-pricing.ts across product editor, list, POS and document creation; four purchase discounts are sequential, markup uses cost as denominator, and VAT is added once. Why: identical previews and posted line inputs must not disagree.
+- Product images use tenant-prefixed paths in a private bucket and signed read URLs. Why: company product media must not become public.
+- Excel product transfers do not write quantity or balances; stock changes stay RPC-only. Why: bulk editing must not bypass ledgers.
