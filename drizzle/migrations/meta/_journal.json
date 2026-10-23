@@ -134,6 +134,13 @@
       "when": 1792769041481,
       "tag": "0018_returns_notes_warehouses",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792769066727,
+      "tag": "0019_warehouse_permission_fix",
+      "breakpoints": true
     }
   ]
 }
