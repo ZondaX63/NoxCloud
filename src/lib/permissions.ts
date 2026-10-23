@@ -22,7 +22,7 @@ export function defaultPermissions(role: "owner" | "admin" | "member") { return 
 
 /** Sayfa → gereken yetki. Listede olmayan sayfalar tüm üyelere açıktır. */
 export const PAGE_PERMISSIONS: Record<string, string> = {
-  "/pos": "pos.sell", "/faturalar": "documents.view", "/irsaliyeler": "documents.view", "/tahsilatlar": "payments.manage",
+  "/pos": "pos.sell", "/faturalar": "documents.view", "/irsaliyeler": "documents.view", "/tahsilatlar": "payments.manage", "/vade-takibi": "payments.manage",
   "/kasa-banka": "cash.manage", "/cek-senet": "instruments.manage", "/raporlar": "reports.view", "/personel": "staff.manage",
   "/sayim": "counts.post", "/kullanicilar": "members.view",
 };
