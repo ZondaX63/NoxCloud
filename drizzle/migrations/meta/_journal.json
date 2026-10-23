@@ -120,6 +120,13 @@
       "when": 1792578486609,
       "tag": "0016_fix_license_quota_guest_check",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792765657111,
+      "tag": "0017_fk_and_lookup_indexes",
+      "breakpoints": true
     }
   ]
 }
