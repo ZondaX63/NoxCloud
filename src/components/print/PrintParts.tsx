@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type PrintCompany = { name?: string | null; tax_office?: string | null; tax_number?: string | null; address?: string | null; phone?: string | null; email?: string | null };
+export type PrintCompany = { name?: string | null; tax_office?: string | null | undefined; tax_number?: string | null | undefined; address?: string | null | undefined; phone?: string | null | undefined; email?: string | null | undefined };
 
 /** Letterhead used by every A4 output: company block left, document title/number right. */
 export function PrintHeader({ company, title, number, meta }: { company: PrintCompany; title: string; number?: string | null; meta?: [string, ReactNode][] }) {
@@ -25,7 +25,7 @@ export function PrintHeader({ company, title, number, meta }: { company: PrintCo
   );
 }
 
-export function PrintParty({ label, name, lines }: { label: string; name?: string | null; lines: (string | null | undefined)[] }) {
+export function PrintParty({ label, name, lines }: { label: string; name?: string | null | undefined; lines: (string | null | undefined)[] }) {
   return (
     <div className="rounded-md border p-3 text-xs">
       <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
@@ -43,7 +43,7 @@ export function PrintSignatures({ labels }: { labels: string[] }) {
   );
 }
 
-export function PrintFooter({ note }: { note?: string | null }) {
+export function PrintFooter({ note }: { note?: string | null | undefined }) {
   return (
     <footer className="print-keep mt-8 border-t pt-3 text-[10px] text-muted-foreground">
       {note && <p className="mb-2 whitespace-pre-wrap">{note}</p>}
