@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { PageHeader } from "@/components/PageHeader";
+import { Partner360Provider } from "@/components/partners/Partner360Drawer";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -280,7 +281,7 @@ function Shell({
               Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin.
             </div>
           ) : (
-            children
+            <Partner360Provider>{children}</Partner360Provider>
           )}
         </main>
       </div>

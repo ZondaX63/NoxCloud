@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, FileText, Mail, MapPin, Phone, ScrollText } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, FileText, Mail, MapPin, Phone, ScrollText, UserRound } from "lucide-react";
 import { useCompany } from "@/lib/company";
 import { usePermissions } from "@/lib/permissions";
 import { partner360Query, partnerDocumentsQuery, partnerLinesQuery, partnerTransactionsQuery } from "@/lib/customer360";
@@ -163,4 +163,12 @@ function LinesTab({ companyId, partnerId }: { companyId: string; partnerId: stri
     })}
     <Pager page={page} setPage={setPage} hasMore={!!q.data?.hasMore} fetching={q.isFetching} />
   </div>;
+}
+
+/** Compact trigger for lists and POS. */
+export function Partner360Button({ id, label }: { id: string; label?: string }) {
+  const open = usePartner360();
+  return label
+    ? <Button type="button" variant="outline" onClick={() => open(id)}><UserRound className="mr-2 size-4" />{label}</Button>
+    : <Button type="button" size="icon" variant="ghost" aria-label="Müşteri 360°" title="Müşteri 360°" onClick={() => open(id)}><UserRound className="size-4" /></Button>;
 }

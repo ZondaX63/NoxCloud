@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Partner360Button } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Search } from "lucide-react";
@@ -107,7 +108,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
                     <div className={`num ${bal > 0 ? "text-success" : bal < 0 ? "text-destructive" : ""}`}>{money(Math.abs(bal), p.currency)}</div>
                     <div className="text-xs text-muted-foreground">{bal > 0 ? "Alacak" : bal < 0 ? "Borç" : ""}{over && <span className="ml-1 text-destructive">· limit aşıldı</span>}</div>
                   </TableCell>
-                  <TableCell className="text-right"><Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></Button></TableCell>
+                  <TableCell className="whitespace-nowrap text-right"><Partner360Button id={p.id} /><Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               );
             })}
