@@ -17,6 +17,10 @@ fi
 
 APP_TAG=$SHA $C build app
 docker tag "noxcloud-app:$SHA" noxcloud-app:latest
+# Standalone guard: the bundle must point at our own server, never the Lovable dev backend.
+if docker run --rm --entrypoint sh "noxcloud-app:$SHA" -c "grep -rqs 'supabase.co' .output/public"; then
+  echo "ABORT: build still references the Lovable dev backend"; exit 1
+fi
 
 if [ "${1:-}" = "--services" ]; then
   $C pull db auth rest storage

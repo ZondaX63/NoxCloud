@@ -14,8 +14,8 @@ Lovable Cloud geliştirme ortamı olarak kalır. Bu yığın kendi PostgreSQL, A
 Kalıcı veri: `noxcloud_pgdata` (veritabanı) ve `noxcloud_storage` (ürün görselleri) named volume'leri.
 
 ## 1. Tek seferlik hazırlık
-1. Eski test konteynerini durdur (volume içermez): `docker compose -f docker-compose.yml down`
-2. Sırları üret: `cp .env.production.example .env.production && ./deploy/generate-keys.sh` → çıkan değerleri `.env.production` içindeki boş alanlara yapıştır. `chmod 600 .env.production`
+1. Eski test konteyneri varsa durdur (volume içermez): `docker stop noxcloud && docker rm noxcloud`
+2. Sırları üret: `./deploy/setup.sh` (.env.production dosyasını şifreler doldurulmuş olarak oluşturur; varsa dokunmaz). Sonra SITE_URL/SMTP/Google alanlarını düzenle.
 3. SMTP ve Google bilgilerini doldur (aşağıda).
 4. Caddyfile'a **yalnızca** şu bloğu ekle (NoxStock/GhostPower bloklarına dokunma), sonra `sudo systemctl reload caddy` (veya Caddy konteynerinde `caddy reload`):
 ```caddy
