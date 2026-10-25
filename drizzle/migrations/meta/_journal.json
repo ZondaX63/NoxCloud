@@ -141,6 +141,20 @@
       "when": 1792769066727,
       "tag": "0019_warehouse_permission_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792967076064,
+      "tag": "0020_dev_import_staging",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792967106098,
+      "tag": "0021_dev_reset_and_import_legacy_aydinlar",
+      "breakpoints": true
     }
   ]
 }

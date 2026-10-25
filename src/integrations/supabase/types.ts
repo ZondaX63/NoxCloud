@@ -521,6 +521,21 @@ export type Database = {
           },
         ]
       }
+      dev_import_statements: {
+        Row: {
+          seq: number
+          stmt: string
+        }
+        Insert: {
+          seq: number
+          stmt: string
+        }
+        Update: {
+          seq?: number
+          stmt?: string
+        }
+        Relationships: []
+      }
       document_items: {
         Row: {
           company_id: string
