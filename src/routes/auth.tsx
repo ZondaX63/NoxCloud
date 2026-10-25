@@ -52,8 +52,14 @@ function AuthPage() {
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    if (signup && !longEnough) return toast.error(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
-    if (signup && !matches) return toast.error("Şifreler eşleşmiyor.");
+    if (signup && !longEnough) {
+      toast.error(`Şifre en az ${MIN_PASSWORD} karakter olmalı.`);
+      return;
+    }
+    if (signup && !matches) {
+      toast.error("Şifreler eşleşmiyor.");
+      return;
+    }
     setBusy(true);
     try {
       if (!signup) {
