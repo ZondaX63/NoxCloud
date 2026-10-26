@@ -67,7 +67,7 @@ function Page() {
   const totals = calcTotals(
     cart.map((x) => ({
       quantity: x.quantity,
-      unit_price: x.unit_price,
+      unit_price: Number(x.unit_price) || 0,
       discount_rate: Number(discount),
       vat_rate: Number(x.vat_rate),
     })),
