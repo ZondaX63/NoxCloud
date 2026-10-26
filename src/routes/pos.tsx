@@ -154,8 +154,26 @@ function Page() {
         <h2 className="font-medium">Sepet</h2>
         {!cart.length && <p className="text-sm text-muted-foreground">Sepet boş.</p>}
         {cart.map((x) => (
-          <div key={x.product_id} className="flex items-center gap-2">
+          <div key={x.product_id} className="space-y-1">
+          <div className="flex items-center gap-2">
             <span className="flex-1 text-sm">{x.name}</span>
+            <Input
+              aria-label={`${x.name} birim fiyat`}
+              title="Birim fiyat (KDV hariç)"
+              className="w-24"
+              type="number"
+              min="0"
+              step="0.01"
+              value={x.unit_price}
+              onChange={(e) => {
+                setCart((c) =>
+                  c.map((y) =>
+                    y.product_id === x.product_id ? { ...y, unit_price: e.target.value === "" ? "" : Number(e.target.value) } : y,
+                  ),
+                );
+                setKey(newOperationKey());
+              }}
+            />
             <Input
               aria-label={`${x.name} adet`}
               className="w-20"
