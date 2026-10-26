@@ -169,6 +169,13 @@
       "when": 1793005376826,
       "tag": "0023_company_backup_import_remap",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793010235259,
+      "tag": "0024_fast_backup_restore",
+      "breakpoints": true
     }
   ]
 }
