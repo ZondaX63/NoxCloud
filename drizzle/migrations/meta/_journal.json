@@ -176,6 +176,13 @@
       "when": 1793010235259,
       "tag": "0024_fast_backup_restore",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793024361395,
+      "tag": "0025_token_product_search",
+      "breakpoints": true
     }
   ]
 }
