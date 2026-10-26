@@ -1,3 +1,4 @@
+import { matchesAll } from "@/lib/search";
 import { useState, useEffect, useMemo, useDeferredValue } from "react";
 import { ListPagination, usePagination } from "@/components/ListPagination";
 import { createFileRoute } from "@tanstack/react-router";
@@ -161,7 +162,7 @@ function ProductsPage({
     const norm = dq.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     const matches =
       !query ||
-      [p.name, p.sku, p.barcode ?? ""].some((x) => x.toLocaleLowerCase("tr-TR").includes(query)) ||
+      matchesAll(`${p.name} ${p.sku} ${p.barcode ?? ""}`, query) ||
       (!!norm &&
         (codeMap.get(p.id) ?? []).some((c) =>
           c.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().includes(norm),
