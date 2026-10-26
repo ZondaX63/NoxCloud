@@ -155,6 +155,13 @@
       "when": 1792967106098,
       "tag": "0021_dev_reset_and_import_legacy_aydinlar",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793005358343,
+      "tag": "0022_company_backup_import",
+      "breakpoints": true
     }
   ]
 }

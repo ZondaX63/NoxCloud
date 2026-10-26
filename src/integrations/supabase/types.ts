@@ -1832,6 +1832,10 @@ export type Database = {
         Returns: string
       }
       company_backup_export: { Args: { _backup_id: string }; Returns: Json }
+      company_backup_import: {
+        Args: { _company_id: string; _name: string; _payload: Json }
+        Returns: string
+      }
       company_backup_restore: {
         Args: { _backup_id: string; _name: string; _operation_key: string }
         Returns: string
