@@ -162,6 +162,13 @@
       "when": 1793005358343,
       "tag": "0022_company_backup_import",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793005376826,
+      "tag": "0023_company_backup_import_remap",
+      "breakpoints": true
     }
   ]
 }
