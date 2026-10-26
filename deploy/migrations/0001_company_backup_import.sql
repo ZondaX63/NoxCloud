@@ -18,5 +18,6 @@ FOR src IN SELECT DISTINCT e.value->>'company_id' FROM jsonb_each(d) t, jsonb_ar
 END LOOP;
 INSERT INTO public.company_backups(company_id,name,payload) VALUES(_company_id,coalesce(nullif(trim(_name),''),'Yüklenen yedek'),txt::jsonb) RETURNING id INTO r;
 INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action) VALUES(_company_id,auth.uid(),'company_backups',r,'BACKUP_IMPORT');
-RETURN r; END $$;REVOKE ALL ON FUNCTION public.company_backup_import(uuid,text,jsonb) FROM PUBLIC,anon;
+RETURN r; END $$;
+REVOKE ALL ON FUNCTION public.company_backup_import(uuid,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.company_backup_import(uuid,text,jsonb) TO authenticated;
