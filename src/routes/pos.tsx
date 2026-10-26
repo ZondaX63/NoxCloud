@@ -67,17 +67,20 @@ function Page() {
   const totals = calcTotals(
     cart.map((x) => ({
       quantity: x.quantity,
-      unit_price: x.unit_price,
+      unit_price: Number(x.unit_price) || 0,
       discount_rate: Number(discount),
       vat_rate: Number(x.vat_rate),
     })),
   );
   function add(p: any) {
-    const unit = productPricing(p, rates.data).sale;
+    const pr = productPricing(p, rates.data);
+    const unit = pr.sale;
     if (unit == null) {
       toast.error("Bu ürün için güncel kur yok");
       return;
     }
+    const list = Math.round(unit * 100) / 100;
+    const cost = (pr as any).cost;
     setCart((c) =>
       c.some((x) => x.product_id === p.id)
         ? c.map((x) => (x.product_id === p.id ? { ...x, quantity: x.quantity + 1 } : x))
@@ -87,7 +90,9 @@ function Page() {
               product_id: p.id,
               name: p.name,
               quantity: 1,
-              unit_price: Math.round(unit * 100) / 100,
+              unit_price: list,
+              list_price: list,
+              cost: typeof cost === "number" ? Math.round(cost * 100) / 100 : null,
               vat_rate: p.vat_rate,
             },
           ],
@@ -102,7 +107,7 @@ function Page() {
         _partner_id: partner,
         _account_id: (mode === "credit" ? null : account) as unknown as string,
         _description: note,
-        _items: cart.map(({ name, ...x }) => ({ ...x, discount_rate: Number(discount) })),
+        _items: cart.map(({ name, list_price, cost, ...x }) => ({ ...x, unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount) })),
         _operation_key: key,
       });
       if (error) throw error;
@@ -154,8 +159,26 @@ function Page() {
         <h2 className="font-medium">Sepet</h2>
         {!cart.length && <p className="text-sm text-muted-foreground">Sepet boş.</p>}
         {cart.map((x) => (
-          <div key={x.product_id} className="flex items-center gap-2">
+          <div key={x.product_id} className="space-y-1">
+          <div className="flex items-center gap-2">
             <span className="flex-1 text-sm">{x.name}</span>
+            <Input
+              aria-label={`${x.name} birim fiyat`}
+              title="Birim fiyat (KDV hariç)"
+              className="w-24"
+              type="number"
+              min="0"
+              step="0.01"
+              value={x.unit_price}
+              onChange={(e) => {
+                setCart((c) =>
+                  c.map((y) =>
+                    y.product_id === x.product_id ? { ...y, unit_price: e.target.value === "" ? "" : Number(e.target.value) } : y,
+                  ),
+                );
+                setKey(newOperationKey());
+              }}
+            />
             <Input
               aria-label={`${x.name} adet`}
               className="w-20"
@@ -183,6 +206,19 @@ function Page() {
             >
               <Trash2 />
             </Button>
+          </div>
+          {(x.list_price != null && Number(x.unit_price) !== x.list_price) || (x.cost != null && Number(x.unit_price) < x.cost) ? (
+            <div className="flex flex-wrap items-center gap-2 pl-1 text-xs">
+              {x.cost != null && Number(x.unit_price) < x.cost && (
+                <span className="text-destructive">Maliyet altı satış — maliyet {money(x.cost)}</span>
+              )}
+              {x.list_price != null && Number(x.unit_price) !== x.list_price && (
+                <button type="button" className="text-muted-foreground underline" onClick={() => { setCart((c) => c.map((y) => y.product_id === x.product_id ? { ...y, unit_price: x.list_price } : y)); setKey(newOperationKey()); }}>
+                  Liste fiyatına dön ({money(x.list_price)})
+                </button>
+              )}
+            </div>
+          ) : null}
           </div>
         ))}
         <Select
@@ -234,7 +270,7 @@ function Page() {
         <Button
           className="w-full"
           disabled={
-            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0))
+            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0))
           }
           onClick={checkout}
         >
