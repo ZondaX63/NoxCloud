@@ -107,7 +107,7 @@ function Page() {
         _partner_id: partner,
         _account_id: (mode === "credit" ? null : account) as unknown as string,
         _description: note,
-        _items: cart.map(({ name, ...x }) => ({ ...x, discount_rate: Number(discount) })),
+        _items: cart.map(({ name, list_price, cost, ...x }) => ({ ...x, unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount) })),
         _operation_key: key,
       });
       if (error) throw error;
@@ -270,7 +270,7 @@ function Page() {
         <Button
           className="w-full"
           disabled={
-            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0))
+            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0))
           }
           onClick={checkout}
         >
