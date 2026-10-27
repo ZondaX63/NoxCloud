@@ -169,7 +169,14 @@ function Page() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={e => { if(e.key === "Enter") { const exact = products.data?.find(p => p.barcode === search.trim() || p.sku === search.trim()); if(exact) { add(exact); setSearch(""); } else if(products.data?.length === 1 && products.data[0]) {add(products.data[0]);setSearch("");} else toast.error("Barkod bulunamadı veya birden fazla sonuç var"); } }}
-        /></div>
+        /><Button variant="outline" onClick={() => setHelp(true)} title="Klavye kısayolları (F1)"><Keyboard className="mr-1 size-4" />Kısayollar</Button></div>
+        <Dialog open={help} onOpenChange={setHelp}><DialogContent><DialogHeader><DialogTitle>Klavye kısayolları</DialogTitle></DialogHeader>
+          <div className="divide-y text-sm">
+            {[["F1","Bu kılavuzu aç"],["F2","Ürün arama / barkod kutusuna git"],["Enter","Barkod veya tek sonucu sepete ekle"],["Esc","Arama kutusunu temizle"],["F4","Ödeme: Nakit"],["F6","Ödeme: Banka / Kart"],["F7","Ödeme: Cari (veresiye)"],["F8","Sepeti beklet"],["F9 / Ctrl+Enter","Satışı tamamla"],["Ctrl+Delete","Sepeti temizle"]].map(([k, d]) => (
+              <div key={k} className="flex items-center justify-between py-2"><span>{d}</span><kbd className="rounded border bg-muted px-2 py-0.5 font-mono text-xs">{k}</kbd></div>
+            ))}
+          </div>
+        </DialogContent></Dialog>
         {(products.error || f.error || rates.error) && (
           <p role="alert" className="text-destructive">
             {errMsg(products.error || f.error || rates.error)}
@@ -194,7 +201,31 @@ function Page() {
         <section className="pt-4"><h2 className="mb-2 font-medium">Son satışlar</h2>{recent.data?.map(d => <Button key={d.id} variant="ghost" className="flex h-auto w-full justify-between border-b py-3" onClick={() => nav({to:"/faturalar/$id",params:{id:d.id}})}><span>{d.doc_number}</span><span className="num">{money(d.grand_total)}</span></Button>)}</section>
       </div>
       <aside className="space-y-4 rounded-xl border bg-card p-4">
-        <h2 className="font-medium">Sepet</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-medium">Sepet {cart.length > 0 && <span className="text-muted-foreground">({cart.length})</span>}</h2>
+          <div className="flex gap-1">
+            <Button size="sm" variant="outline" disabled={!cart.length} onClick={holdCart} title="Sepeti beklet (F8)"><PauseCircle className="mr-1 size-4" />Beklet</Button>
+            <Button size="sm" variant="ghost" disabled={!cart.length} onClick={() => { if (confirm("Sepet temizlensin mi?")) resetSale(); }} title="Sepeti temizle (Ctrl+Delete)"><Trash2 className="size-4" /></Button>
+          </div>
+        </div>
+        {held.length > 0 && (
+          <div className="space-y-2 rounded-lg border border-dashed bg-muted/40 p-3">
+            <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bekleyen sepetler ({held.length})</div>
+            {held.map((h) => {
+              const t = calcTotals(h.cart.map((x) => ({ quantity: x.quantity, unit_price: Number(x.unit_price) || 0, discount_rate: Number(h.discount), vat_rate: Number(x.vat_rate) })));
+              return (
+                <div key={h.id} className="flex items-center gap-2 rounded-md border bg-card p-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{partnerName(h.partner)}</div>
+                    <div className="text-xs text-muted-foreground">{new Date(h.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · {h.cart.length} kalem · <span className="num">{money(t.grand)}</span></div>
+                  </div>
+                  <Button size="icon" variant="ghost" title="Sepeti aç" onClick={() => resumeHeld(h.id)}><PlayCircle className="size-4" /></Button>
+                  <Button size="icon" variant="ghost" title="Bekleyen sepeti sil" onClick={() => { if (confirm("Bekleyen sepet silinsin mi?")) saveHeld(held.filter((x) => x.id !== h.id)); }}><Trash2 className="size-4 text-destructive" /></Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
         {!cart.length && <p className="text-sm text-muted-foreground">Sepet boş.</p>}
         {cart.map((x) => (
           <div key={x.product_id} className="space-y-1">
@@ -325,9 +356,7 @@ function Page() {
         </div>
         <Button
           className="w-full"
-          disabled={
-            busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0))
-          }
+          disabled={!canCheckout}
           onClick={checkout}
         >
           Satışı tamamla
