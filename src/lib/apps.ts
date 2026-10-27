@@ -14,3 +14,29 @@ export function appForPath(path: string): AppId {
   }
   return "cloud";
 }
+
+/** Lisanslanabilir uygulamalar (Nox Cloud her zaman açık). */
+export type LicensedApp = Exclude<AppId, "cloud">;
+export const LICENSED_APPS: LicensedApp[] = ["stock", "sales", "finance"];
+
+/** Lisans modülleri, ait oldukları uygulamaya göre gruplu. */
+export const APP_MODULES: Record<LicensedApp, { key: string; label: string }[]> = {
+  stock: [{ key: "counts", label: "Stok sayımı" }],
+  sales: [{ key: "pos", label: "POS satış" }, { key: "documents", label: "Faturalar & irsaliye" }],
+  finance: [{ key: "instruments", label: "Çek & senet" }, { key: "reports", label: "Kâr & zarar" }],
+};
+export const CLOUD_MODULES = [{ key: "staff", label: "Personel" }];
+export const ALL_MODULES = [...Object.values(APP_MODULES).flat(), ...CLOUD_MODULES].map((m) => m.key);
+
+/** Paket şablonları — şimdilik yeni şirketler "Tam erişim" ile başlar. */
+export const PLAN_TEMPLATES: { id: string; name: string; apps: LicensedApp[]; modules: string[]; max_products: number; max_users: number }[] = [
+  { id: "full", name: "Tam erişim", apps: LICENSED_APPS, modules: ALL_MODULES, max_products: 500, max_users: 3 },
+  { id: "starter", name: "Starter", apps: ["stock"], modules: ["counts"], max_products: 500, max_users: 2 },
+  { id: "growth", name: "Growth", apps: ["stock", "sales"], modules: ["counts", "pos", "documents", "staff"], max_products: 2500, max_users: 5 },
+  { id: "enterprise", name: "Enterprise", apps: LICENSED_APPS, modules: ALL_MODULES, max_products: 20000, max_users: 25 },
+];
+
+/** Uygulama lisanslı mı? (lisans bilinmiyorsa açık say). */
+export function appLicensed(app: AppId, apps: string[] | null | undefined) {
+  return app === "cloud" || !apps || apps.includes(app);
+}

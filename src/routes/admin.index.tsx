@@ -5,7 +5,7 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePlatformAdmin, daysLeft } from "@/lib/platform";
-import { MODULE_LABELS } from "@/components/settings/LicenseStatus";
+import { APPS, APP_MODULES, CLOUD_MODULES, LICENSED_APPS, PLAN_TEMPLATES } from "@/lib/apps";
 import { BrandLogo } from "@/components/BrandLogo";
 import { errMsg, money } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/admin/")({
   component: AdminPage,
 });
 
-type Row = { company_id: string; company_name: string; owner_email: string | null; created_at: string; plan: string; max_products: number; max_users: number; modules: string[]; expires_at: string | null; product_count: number; user_count: number; last_payment_at: string | null; total_paid: number; is_guest: boolean };
+type Row = { company_id: string; company_name: string; owner_email: string | null; created_at: string; plan: string; max_products: number; max_users: number; modules: string[]; apps: string[]; expires_at: string | null; product_count: number; user_count: number; last_payment_at: string | null; total_paid: number; is_guest: boolean };
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -54,7 +54,12 @@ function Dashboard() {
   const [edit, setEdit] = useState<Row | null>(null);
   const [pay, setPay] = useState<Row | null>(null);
   const [search, setSearch] = useState("");
-  const q = useQuery({ queryKey: ["platform-licenses"], queryFn: async () => { const { data, error } = await supabase.rpc("platform_license_list"); if (error) throw error; return data as Row[]; } });
+  const q = useQuery({ queryKey: ["platform-licenses"], queryFn: async () => {
+    const [list, apps] = await Promise.all([supabase.rpc("platform_license_list"), supabase.from("tenant_licenses").select("company_id, apps")]);
+    if (list.error || apps.error) throw list.error || apps.error;
+    const byId = new Map((apps.data ?? []).map((a) => [a.company_id, a.apps]));
+    return (list.data ?? []).map((r) => ({ ...r, apps: byId.get(r.company_id) ?? [...LICENSED_APPS] })) as Row[];
+  } });
   const payments = useQuery({ queryKey: ["platform-payments"], queryFn: async () => { const { data, error } = await supabase.from("license_payments").select("*").order("paid_at", { ascending: false }).limit(20); if (error) throw error; return data; } });
   if (q.isLoading) return <p>Yükleniyor…</p>;
   if (q.error) return <p className="text-destructive">{errMsg(q.error)}</p>;
@@ -104,7 +109,7 @@ function Dashboard() {
             {visible.map((r) => (
               <TableRow key={r.company_id}>
                 <TableCell><div className="font-medium">{r.company_name}</div><div className="text-xs text-muted-foreground">{r.owner_email}</div></TableCell>
-                <TableCell>{r.plan}</TableCell>
+                <TableCell><div className="mb-1 text-sm">{r.plan}</div><AppBadges apps={r.apps} /></TableCell>
                 <TableCell className="num text-right">{r.product_count} / {r.max_products}</TableCell>
                 <TableCell className="num text-right">{r.user_count} / {r.max_users}</TableCell>
                 <TableCell className={(daysLeft(r.expires_at) ?? 1) <= 0 ? "text-destructive" : ""}>{r.expires_at ? r.expires_at.slice(0, 10) : "Süresiz"}</TableCell>
@@ -156,23 +161,49 @@ function PaymentDialog({ row, onClose }: { row: Row; onClose: () => void }) {
 
 function EditDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ plan: row.plan, max_products: String(row.max_products), max_users: String(row.max_users), expires: row.expires_at?.slice(0, 10) ?? "", modules: row.modules });
+  const [f, setF] = useState({ plan: row.plan, max_products: String(row.max_products), max_users: String(row.max_users), expires: row.expires_at?.slice(0, 10) ?? "", modules: row.modules, apps: row.apps });
   const [busy, setBusy] = useState(false);
+  const toggle = (list: string[], k: string, on: boolean) => (on ? [...new Set([...list, k])] : list.filter((x) => x !== k));
+  function applyTemplate(t: (typeof PLAN_TEMPLATES)[number]) {
+    setF({ ...f, plan: t.name, apps: [...t.apps], modules: [...t.modules], max_products: String(t.max_products), max_users: String(t.max_users) });
+  }
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
-    const { error } = await supabase.rpc("platform_license_update", { _company_id: row.company_id, _plan: f.plan, _max_products: Number(f.max_products), _max_users: Number(f.max_users), _modules: f.modules, _expires_at: f.expires ? new Date(`${f.expires}T23:59:59`).toISOString() : (null as unknown as string) });
+    const { error } = await supabase.rpc("platform_license_set", { _company_id: row.company_id, _plan: f.plan, _max_products: Number(f.max_products), _max_users: Number(f.max_users), _apps: f.apps, _modules: f.modules, _expires_at: f.expires ? new Date(`${f.expires}T23:59:59`).toISOString() : (null as unknown as string) });
     setBusy(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Lisans güncellendi"); qc.invalidateQueries(); onClose();
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>Lisans · {row.company_name}</DialogTitle></DialogHeader>
-      <form onSubmit={save} className="space-y-3">
-        <Label>Paket adı</Label><Input required value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })} />
-        <div className="grid grid-cols-2 gap-3"><div><Label>Ürün limiti</Label><Input type="number" min="1" required value={f.max_products} onChange={(e) => setF({ ...f, max_products: e.target.value })} /></div><div><Label>Kullanıcı limiti</Label><Input type="number" min="1" required value={f.max_users} onChange={(e) => setF({ ...f, max_users: e.target.value })} /></div></div>
-        <Label>Bitiş tarihi (boş = süresiz)</Label><Input type="date" value={f.expires} onChange={(e) => setF({ ...f, expires: e.target.value })} />
-        <div className="grid grid-cols-2 gap-2">{Object.entries(MODULE_LABELS).map(([k, v]) => <label key={k} className="flex items-center gap-2 text-sm"><Checkbox checked={f.modules.includes(k)} onCheckedChange={(c) => setF({ ...f, modules: c ? [...f.modules, k] : f.modules.filter((m) => m !== k) })} />{v}</label>)}</div>
-        <Button disabled={busy}>Kaydet</Button>
+    <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>Lisans & kapsam · {row.company_name}</DialogTitle></DialogHeader>
+      <form onSubmit={save} className="space-y-5">
+        <section className="space-y-2"><Label>Paket şablonu</Label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PLAN_TEMPLATES.map((t) => (
+            <button type="button" key={t.id} onClick={() => applyTemplate(t)} className={`rounded-md border p-2 text-left text-xs transition-colors hover:border-primary ${f.plan === t.name ? "border-primary bg-primary/10" : ""}`}>
+              <div className="text-sm font-semibold">{t.name}</div>
+              <div className="text-muted-foreground">{t.apps.length} uygulama · {t.max_users} kullanıcı</div>
+            </button>))}</div>
+          <Input required value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })} placeholder="Paket adı" />
+        </section>
+        <section className="space-y-2"><Label>Uygulamalar & modüller</Label>
+          <div className="grid gap-3 sm:grid-cols-3">{LICENSED_APPS.map((a) => { const on = f.apps.includes(a); const app = APPS.find((x) => x.id === a)!; return (
+            <div key={a} className={`rounded-md border p-3 ${on ? "border-primary/60 bg-primary/5" : ""}`}>
+              <label className="flex items-center gap-2 font-semibold"><Checkbox checked={on} onCheckedChange={(c) => setF({ ...f, apps: toggle(f.apps, a, !!c) })} />{app.name}</label>
+              <div className="mb-2 text-xs text-muted-foreground">{app.tagline}</div>
+              {APP_MODULES[a].map((m) => <label key={m.key} className={`flex items-center gap-2 text-sm ${on ? "" : "opacity-50"}`}><Checkbox disabled={!on} checked={f.modules.includes(m.key)} onCheckedChange={(c) => setF({ ...f, modules: toggle(f.modules, m.key, !!c) })} />{m.label}</label>)}
+            </div>); })}</div>
+          <div className="flex flex-wrap gap-3 rounded-md border p-3 text-sm"><span className="font-semibold">Nox Cloud</span><span className="text-xs text-muted-foreground">(her zaman açık)</span>{CLOUD_MODULES.map((m) => <label key={m.key} className="flex items-center gap-2"><Checkbox checked={f.modules.includes(m.key)} onCheckedChange={(c) => setF({ ...f, modules: toggle(f.modules, m.key, !!c) })} />{m.label}</label>)}</div>
+        </section>
+        <section className="grid grid-cols-3 gap-3">
+          <div><Label>Ürün limiti</Label><Input type="number" min="1" required value={f.max_products} onChange={(e) => setF({ ...f, max_products: e.target.value })} /></div>
+          <div><Label>Kullanıcı limiti</Label><Input type="number" min="1" required value={f.max_users} onChange={(e) => setF({ ...f, max_users: e.target.value })} /></div>
+          <div><Label>Bitiş (boş = süresiz)</Label><Input type="date" value={f.expires} onChange={(e) => setF({ ...f, expires: e.target.value })} /></div>
+        </section>
+        <Button disabled={busy} className="w-full">Kaydet</Button>
       </form></DialogContent></Dialog>
   );
+}
+
+function AppBadges({ apps }: { apps: string[] }) {
+  return <div className="flex flex-wrap gap-1">{LICENSED_APPS.map((a) => <span key={a} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${apps.includes(a) ? "border-primary/50 bg-primary/10" : "text-muted-foreground line-through opacity-60"}`}>{APPS.find((x) => x.id === a)!.name}</span>)}</div>;
 }

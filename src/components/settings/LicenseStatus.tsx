@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { dateTime, errMsg, money } from "@/lib/format";
 import { daysLeft } from "@/lib/platform";
+import { APPS, APP_MODULES, LICENSED_APPS } from "@/lib/apps";
 import { Progress } from "@/components/ui/progress";
 
 export const MODULE_LABELS: Record<string, string> = { pos: "POS satış", documents: "Faturalar & irsaliye", instruments: "Çek & senet", reports: "Kâr & zarar", staff: "Personel", counts: "Stok sayımı" };
@@ -38,7 +39,12 @@ export function LicenseStatus({ companyId }: { companyId: string }) {
           <Progress value={Math.min(100, (Number(used) / Number(max)) * 100)} />
         </div>
       ))}
-      <div><div className="mb-2 text-sm font-medium">Modüller</div><div className="flex flex-wrap gap-2">{Object.entries(MODULE_LABELS).map(([k, v]) => <span key={k} className={`rounded-full border px-3 py-1 text-xs ${l.modules.includes(k) ? "border-primary bg-primary/10" : "text-muted-foreground line-through"}`}>{v}</span>)}</div></div>
+      <div><div className="mb-2 text-sm font-medium">Uygulamalar & modüller</div><div className="grid gap-3 sm:grid-cols-3">{LICENSED_APPS.map((a) => { const on = l.apps.includes(a); const app = APPS.find((x) => x.id === a)!; return (
+        <div key={a} className={`rounded-md border p-3 ${on ? "border-primary/50 bg-primary/5" : "opacity-60"}`}>
+          <div className="flex items-center justify-between"><span className="font-semibold">{app.name}</span><span className={`text-[10px] font-semibold uppercase ${on ? "text-primary" : "text-muted-foreground"}`}>{on ? "Aktif" : "Pakette yok"}</span></div>
+          <div className="text-xs text-muted-foreground">{app.tagline}</div>
+          <ul className="mt-2 space-y-0.5 text-xs">{APP_MODULES[a].map((m) => <li key={m.key} className={on && l.modules.includes(m.key) ? "" : "text-muted-foreground line-through"}>{m.label}</li>)}</ul>
+        </div>); })}</div></div>
       {left !== null && left <= 30 && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{left <= 0 ? "Lisans süreniz doldu; yeni ürün ve kullanıcı eklenemez." : `Lisansınızın bitmesine ${left} gün kaldı.`}</p>}
       <div><div className="mb-2 text-sm font-medium">Ödeme geçmişi</div>{payments.length === 0 ? <p className="text-sm text-muted-foreground">Kayıtlı ödeme yok.</p> : <table className="w-full text-sm"><tbody>{payments.map((x) => <tr key={x.id} className="border-b"><td className="num py-1">{x.paid_at}</td><td className="num text-right">{money(x.amount)}</td><td className="text-right text-muted-foreground">{x.extended_days ? `+${x.extended_days} gün` : ""}</td></tr>)}</tbody></table>}</div>
       <p className="text-sm text-muted-foreground">Paket ve limit değişiklikleri platform yöneticisi tarafından yapılır.</p>
