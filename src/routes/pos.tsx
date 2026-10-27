@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Partner360Button } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { productPricing } from "@/lib/product-pricing";
-import { Trash2, UserPlus, ScanBarcode } from "lucide-react";
+import { Trash2, UserPlus, ScanBarcode, Keyboard, PauseCircle, PlayCircle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -51,6 +51,28 @@ function Page() {
   const [quick, setQuick] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [help, setHelp] = useState(false);
+  const [held, setHeld] = useState<{ id: string; at: string; partner: string; cart: any[]; discount: string; note: string }[]>([]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const holdKey = `noxstock.pos.held.${cid}`;
+  useEffect(() => { try { setHeld(JSON.parse(localStorage.getItem(holdKey) || "[]")); } catch { setHeld([]); } }, [holdKey]);
+  function saveHeld(h: typeof held) { setHeld(h); localStorage.setItem(holdKey, JSON.stringify(h)); }
+  const defaultPartner = f.data?.partners.find((p: any) => /perakende/i.test(p.name))?.id ?? "";
+  useEffect(() => { if (!partner && defaultPartner) setPartner(defaultPartner); }, [defaultPartner, partner]);
+  function resetSale() { setCart([]); setDiscount("0"); setNote(""); setPartner(defaultPartner); setKey(newOperationKey()); }
+  function holdCart() {
+    if (!cart.length) return;
+    saveHeld([{ id: crypto.randomUUID(), at: new Date().toISOString(), partner, cart, discount, note }, ...held]);
+    resetSale(); toast.success("Sepet bekletmeye alındı");
+  }
+  function resumeHeld(id: string) {
+    const h = held.find((x) => x.id === id); if (!h) return;
+    if (cart.length && !confirm("Mevcut sepet bekletmeye alınsın ve seçilen sepet açılsın mı?")) return;
+    const rest = held.filter((x) => x.id !== id);
+    saveHeld(cart.length ? [{ id: crypto.randomUUID(), at: new Date().toISOString(), partner, cart, discount, note }, ...rest] : rest);
+    setCart(h.cart); setPartner(h.partner); setDiscount(h.discount); setNote(h.note); setKey(newOperationKey());
+  }
+  const partnerName = (id: string) => f.data?.partners.find((p: any) => p.id === id)?.name ?? "Cari seçilmedi";
   async function quickCustomer(e: React.FormEvent) { e.preventDefault(); setBusy(true); const { data, error } = await supabase.from("business_partners").insert({ company_id: cid, name: customerName.trim(), phone: phone || null, type: "customer" }).select("id").single(); setBusy(false); if(error) { toast.error(errMsg(error)); return; } setPartner(data.id); setQuick(false); setCustomerName(""); setPhone(""); await qc.invalidateQueries(); }
   const recent = useQuery({ queryKey: ["pos-recent",cid], queryFn: async () => { const {data,error}=await supabase.from("documents").select("id,doc_number,grand_total,status").eq("company_id",cid).eq("type","pos_sale").order("created_at",{ascending:false}).limit(5); if(error) throw error; return data; } });
   const products = useQuery({
