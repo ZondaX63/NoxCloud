@@ -195,6 +195,24 @@ function Page() {
                 setKey(newOperationKey());
               }}
             />
+            <select
+              aria-label={`${x.name} KDV`}
+              title="KDV oranı"
+              className="h-9 w-20 rounded-md border border-input bg-background px-1 text-sm"
+              value={String(Number(x.vat_rate))}
+              onChange={(e) => {
+                setCart((c) =>
+                  c.map((y) =>
+                    y.product_id === x.product_id ? { ...y, vat_rate: Number(e.target.value) } : y,
+                  ),
+                );
+                setKey(newOperationKey());
+              }}
+            >
+              {Array.from(new Set([0, 1, 10, 20, Number(x.vat_rate)])).sort((a, b) => a - b).map((r) => (
+                <option key={r} value={String(r)}>%{r}</option>
+              ))}
+            </select>
             <Button
               variant="ghost"
               size="icon"
