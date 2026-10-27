@@ -1598,6 +1598,7 @@ export type Database = {
       }
       tenant_licenses: {
         Row: {
+          apps: string[]
           company_id: string
           expires_at: string | null
           max_products: number
@@ -1607,6 +1608,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          apps?: string[]
           company_id: string
           expires_at?: string | null
           max_products?: number
@@ -1616,6 +1618,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          apps?: string[]
           company_id?: string
           expires_at?: string | null
           max_products?: number
@@ -2078,6 +2081,18 @@ export type Database = {
           total_paid: number
           user_count: number
         }[]
+      }
+      platform_license_set: {
+        Args: {
+          _apps: string[]
+          _company_id: string
+          _expires_at: string
+          _max_products: number
+          _max_users: number
+          _modules: string[]
+          _plan: string
+        }
+        Returns: undefined
       }
       platform_license_update: {
         Args: {
