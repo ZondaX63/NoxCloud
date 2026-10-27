@@ -134,8 +134,7 @@ function Page() {
       });
       if (error) throw error;
       toast.success("Satış tamamlandı");
-      setCart([]);
-      setKey(newOperationKey());
+      resetSale();
       await qc.invalidateQueries();
       nav({ to: "/faturalar/$id", params: { id: data } });
     } catch (e) {
@@ -144,10 +143,27 @@ function Page() {
       setBusy(false);
     }
   }
+  const canCheckout = !(busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0)));
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    const k = e.key;
+    if (k === "F1") { e.preventDefault(); setHelp(true); }
+    else if (k === "F2") { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+    else if (k === "F4") { e.preventDefault(); setMode("cash"); setAccount(""); }
+    else if (k === "F6") { e.preventDefault(); setMode("bank"); setAccount(""); }
+    else if (k === "F7") { e.preventDefault(); setMode("credit"); setAccount(""); }
+    else if (k === "F8") { e.preventDefault(); holdCart(); }
+    else if (k === "F9" || (k === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); if (canCheckout) checkout(); else toast.error("Satış için sepet, cari ve tahsilat hesabı gerekli"); }
+    else if (k === "Delete" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (cart.length && confirm("Sepet temizlensin mi?")) resetSale(); }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
+  useEffect(() => { searchRef.current?.focus(); }, []);
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-3">
         <div className="flex items-center gap-2"><ScanBarcode className="size-5 shrink-0 text-muted-foreground" /><Input
+          ref={searchRef}
+          onKeyUp={(e) => { if (e.key === "Escape") setSearch(""); }}
           aria-label="Ürün ara"
           placeholder="Ad, SKU, barkod veya OEM"
           value={search}
