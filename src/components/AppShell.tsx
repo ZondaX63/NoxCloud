@@ -289,7 +289,9 @@ function Shell({
         <main className="min-w-0 flex-1 p-4 md:p-6">
           {blocked ? (
             <div role="alert" className="rounded-xl border bg-card p-6 text-muted-foreground">
-              Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin.
+              {appLicensed(appId, access.data?.apps)
+                ? "Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin."
+                : "Bu uygulama şirketinizin lisans paketinde yer almıyor. Paket yükseltmek için Nox Cloud ile iletişime geçin."}
             </div>
           ) : (
             children
