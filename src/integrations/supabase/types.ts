@@ -17,6 +17,7 @@ export type Database = {
       account_transactions: {
         Row: {
           account_id: string
+          affects_partner: boolean
           amount: number
           balance_after: number | null
           business_partner_id: string | null
@@ -40,6 +41,7 @@ export type Database = {
         }
         Insert: {
           account_id: string
+          affects_partner?: boolean
           amount: number
           balance_after?: number | null
           business_partner_id?: string | null
@@ -63,6 +65,7 @@ export type Database = {
         }
         Update: {
           account_id?: string
+          affects_partner?: boolean
           amount?: number
           balance_after?: number | null
           business_partner_id?: string | null
@@ -2019,6 +2022,19 @@ export type Database = {
           _partner_id: string
         }
         Returns: string
+      }
+      partner_payment_post: {
+        Args: {
+          _account_id: string
+          _amount: number
+          _date: string
+          _description: string
+          _fifo: boolean
+          _inflow: boolean
+          _operation_key: string
+          _partner_id: string
+        }
+        Returns: Json
       }
       partner_transfer: {
         Args: {
