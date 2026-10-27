@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { overdueDays } from "@/lib/due";
 import { PartnerName } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -54,12 +55,13 @@ function DocumentsPage() {
     queryFn: async () => {
       let query = supabase
         .from("documents")
-        .select("id, doc_number, type, status, doc_date, grand_total, currency, business_partner_id, business_partners(name)")
+        .select("id, doc_number, type, status, doc_date, grand_total, paid_amount, due_date, currency, business_partner_id, business_partners(name)")
         .eq("company_id", companyId)
         .order("doc_date", { ascending: false })
         .limit(300);
       if (type !== "all") query = query.eq("type", type as never);
-      if (status !== "all") query = query.eq("status", status as never);
+      if (status === "overdue") query = query.in("status", ["approved", "partially_paid"]).lt("due_date", new Date().toISOString());
+      else if (status !== "all") query = query.eq("status", status as never);
       const term = q.trim().replace(/[%,()]/g, "");
       if (term) query = query.ilike("doc_number", `%${term}%`);
       const { data, error } = await query;
@@ -82,7 +84,10 @@ function DocumentsPage() {
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tüm durumlar</SelectItem>
-            <SelectItem value="approved">Onaylı</SelectItem>
+            <SelectItem value="approved">Açık (onaylı)</SelectItem>
+            <SelectItem value="partially_paid">Kısmi ödendi</SelectItem>
+            <SelectItem value="paid">Ödendi</SelectItem>
+            <SelectItem value="overdue">Vadesi geçenler</SelectItem>
             <SelectItem value="cancelled">İptal</SelectItem>
           </SelectContent>
         </Select>
@@ -100,7 +105,10 @@ function DocumentsPage() {
               <TableHead>Cari</TableHead>
               <TableHead>Tarih</TableHead>
               <TableHead>Durum</TableHead>
+              <TableHead>Vade</TableHead>
               <TableHead className="text-right">Tutar</TableHead>
+              <TableHead className="text-right">Ödenen</TableHead>
+              <TableHead className="text-right">Kalan</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -113,13 +121,16 @@ function DocumentsPage() {
                 <TableCell className="text-sm"><PartnerName id={d.business_partner_id} name={d.business_partners?.name} /></TableCell>
                 <TableCell className="text-sm text-muted-foreground">{dateTime(d.doc_date)}</TableCell>
                 <TableCell>
-                  <Badge variant={d.status === "cancelled" ? "destructive" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>
+                  <Badge variant={d.status === "cancelled" ? "destructive" : d.status === "paid" ? "default" : d.status === "partially_paid" ? "outline" : "secondary"}>{DOC_STATUS_LABEL[d.status] ?? d.status}</Badge>
                 </TableCell>
+                <TableCell className="text-sm">{d.due_date ? new Date(d.due_date).toLocaleDateString("tr-TR") : "—"}{(() => { const late = overdueDays(d.due_date, Number(d.grand_total) - Number(d.paid_amount), d.status); return late > 0 ? <div className="text-xs font-medium text-destructive">{late} gün gecikti</div> : null; })()}</TableCell>
                 <TableCell className={`num text-right ${d.status === "cancelled" ? "line-through text-muted-foreground" : ""}`}>{money(d.grand_total, d.currency)}</TableCell>
+                <TableCell className="num text-right text-muted-foreground">{money(d.paid_amount, d.currency)}</TableCell>
+                <TableCell className={`num text-right ${d.status !== "cancelled" && Number(d.grand_total) - Number(d.paid_amount) > 0.004 ? "font-medium text-destructive" : "text-muted-foreground"}`}>{d.status === "cancelled" ? "—" : money(Number(d.grand_total) - Number(d.paid_amount), d.currency)}</TableCell>
               </TableRow>
             ))}
             {list.data?.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Henüz belge yok.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">Henüz belge yok.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
