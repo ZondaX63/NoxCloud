@@ -183,6 +183,13 @@
       "when": 1793024361395,
       "tag": "0025_token_product_search",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793100569282,
+      "tag": "0026_partner_free_payment",
+      "breakpoints": true
     }
   ]
 }
