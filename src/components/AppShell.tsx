@@ -35,7 +35,7 @@ import { useAuth } from "@/lib/auth";
 import { CompanyProvider, useCompany } from "@/lib/company";
 import { errMsg } from "@/lib/format";
 import { pageAllowed, usePermissions } from "@/lib/permissions";
-import { APPS, appForPath } from "@/lib/apps";
+import { APPS, appForPath, appLicensed } from "@/lib/apps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -132,13 +132,14 @@ function Shell({
       const [l, r] = await Promise.all([
         supabase
           .from("tenant_licenses")
-          .select("modules")
+          .select("modules, apps")
           .eq("company_id", companyId!)
           .maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user!.id),
       ]);
       return {
         modules: l.data?.modules ?? null,
+        apps: l.data?.apps ?? null,
         platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin"),
       };
     },
@@ -147,13 +148,14 @@ function Shell({
   const { permissions } = usePermissions();
   const nav = NAV.filter(
     (n) =>
+      appLicensed(appForPath(n.to), access.data?.apps) &&
       (!MODULE_PATHS[n.to] ||
         !access.data?.modules ||
         access.data.modules.includes(MODULE_PATHS[n.to]!)) &&
       pageAllowed(n.to, permissions),
   );
   const path = useLocation({ select: (l) => l.pathname });
-  const blocked = !!permissions && !pageAllowed(path, permissions);
+  const blocked = (!!permissions && !pageAllowed(path, permissions)) || !appLicensed(appForPath(path), access.data?.apps);
   const appId = appForPath(path);
   const apps = GROUPS.map((g) => ({
     ...APPS.find((a) => a.id === g.id)!,
