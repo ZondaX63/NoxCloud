@@ -1,3 +1,4 @@
+import { overdueDays } from "@/lib/due";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,6 +80,14 @@ function DocDetail() {
       return data;
     },
   });
+  const payments = useQuery({
+    queryKey: ["document-payments", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("account_transactions").select("id, amount, transaction_date, description, status, accounts!account_transactions_account_id_fkey(name)").eq("document_id", id).in("type", ["collection", "payment"]).order("transaction_date", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   async function cancel() {
     setBusy(true);
@@ -100,7 +109,28 @@ function DocDetail() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&<Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button>}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
-      {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 print:hidden"><div className="text-sm">Ödenen: <span className="num">{money(d.paid_amount)}</span> · Kalan: <span className="num">{money(Number(d.grand_total) - Number(d.paid_amount))}</span></div>{["approved", "partially_paid"].includes(d.status) && Number(d.grand_total) > Number(d.paid_amount) && <Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button>}</div>}
+      {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && (() => {
+        const remaining = Number(d.grand_total) - Number(d.paid_amount);
+        const late = overdueDays(d.due_date, remaining, d.status);
+        return (
+          <div className="space-y-3 border-b pb-4 print:hidden">
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Toplam</div><div className="num font-semibold">{money(d.grand_total)}</div></div>
+              <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Ödenen</div><div className="num font-semibold">{money(d.paid_amount)}</div></div>
+              <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Kalan</div><div className={`num font-semibold ${remaining > 0 ? "text-destructive" : ""}`}>{money(remaining)}</div></div>
+              <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Vade</div><div className="text-sm font-semibold">{d.due_date ? new Date(d.due_date).toLocaleDateString("tr-TR") : "—"}</div>{late > 0 && <div className="text-xs font-medium text-destructive">{late} gün gecikti</div>}</div>
+            </div>
+            {["approved", "partially_paid"].includes(d.status) && remaining > 0 && <div className="flex justify-end"><Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button></div>}
+            <div className="rounded-lg border bg-card">
+              <div className="border-b px-3 py-2 text-sm font-semibold">Tahsilat / ödeme geçmişi</div>
+              {payments.data?.length ? (
+                <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th className="px-3 py-2">Tarih</th><th className="px-3 py-2">Hesap</th><th className="px-3 py-2">Açıklama</th><th className="px-3 py-2">Durum</th><th className="px-3 py-2 text-right">Tutar</th></tr></thead>
+                  <tbody>{payments.data.map((t) => <tr key={t.id} className="border-t"><td className="px-3 py-2">{new Date(t.transaction_date).toLocaleDateString("tr-TR")}</td><td className="px-3 py-2">{t.accounts?.name ?? "—"}</td><td className="px-3 py-2 text-muted-foreground">{t.description}</td><td className="px-3 py-2">{t.status === "cancelled" ? <span className="text-destructive">İptal</span> : "Aktif"}</td><td className={`num px-3 py-2 text-right ${t.status === "cancelled" ? "line-through text-muted-foreground" : ""}`}>{money(t.amount)}</td></tr>)}</tbody></table>
+              ) : <p className="px-3 py-4 text-sm text-muted-foreground">Bu belgeye henüz tahsilat/ödeme yapılmadı.</p>}
+            </div>
+          </div>
+        );
+      })()}
       {returnOpen && <ReturnDialog doc={d} onClose={() => setReturnOpen(false)} />}
       {d.source_document_id && <p className="text-sm print:hidden">Kaynak belge: <Link to="/faturalar/$id" params={{ id: d.source_document_id }} className="underline">orijinal belgeyi aç</Link></p>}
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
