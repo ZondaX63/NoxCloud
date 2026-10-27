@@ -53,6 +53,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const [edit, setEdit] = useState<Row | null>(null);
   const [pay, setPay] = useState<Row | null>(null);
+  const [del, setDel] = useState<Row | null>(null);
   const [search, setSearch] = useState("");
   const q = useQuery({ queryKey: ["platform-licenses"], queryFn: async () => {
     const [list, apps] = await Promise.all([supabase.rpc("platform_license_list"), supabase.from("tenant_licenses").select("company_id, apps")]);
@@ -119,6 +120,7 @@ function Dashboard() {
                   <Button size="sm" variant="outline" onClick={() => setPay(r)}>Ödeme</Button>
                   <Button size="sm" variant="outline" onClick={() => extend(r, 30)}>+30 gün</Button>
                   <Button size="sm" onClick={() => enter(r)}>{r.is_guest ? "Şirkete dön" : "Misafir gir"}</Button>
+                  <Button size="sm" variant="destructive" onClick={() => setDel(r)}>Sil</Button>
                 </div></TableCell>
               </TableRow>
             ))}
@@ -132,6 +134,7 @@ function Dashboard() {
       </section>
       {edit && <EditDialog row={edit} onClose={() => setEdit(null)} />}
       {pay && <PaymentDialog row={pay} onClose={() => setPay(null)} />}
+      {del && <DeleteCompanyDialog row={del} onClose={() => setDel(null)} />}
     </>
   );
 }
