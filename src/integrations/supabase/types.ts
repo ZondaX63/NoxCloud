@@ -2054,6 +2054,10 @@ export type Database = {
         Returns: string
       }
       permission_catalog: { Args: never; Returns: string[] }
+      platform_company_delete: {
+        Args: { _company_id: string }
+        Returns: undefined
+      }
       platform_enter_company: {
         Args: { _company_id: string }
         Returns: undefined

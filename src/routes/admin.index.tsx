@@ -53,6 +53,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const [edit, setEdit] = useState<Row | null>(null);
   const [pay, setPay] = useState<Row | null>(null);
+  const [del, setDel] = useState<Row | null>(null);
   const [search, setSearch] = useState("");
   const q = useQuery({ queryKey: ["platform-licenses"], queryFn: async () => {
     const [list, apps] = await Promise.all([supabase.rpc("platform_license_list"), supabase.from("tenant_licenses").select("company_id, apps")]);
@@ -119,6 +120,7 @@ function Dashboard() {
                   <Button size="sm" variant="outline" onClick={() => setPay(r)}>Ödeme</Button>
                   <Button size="sm" variant="outline" onClick={() => extend(r, 30)}>+30 gün</Button>
                   <Button size="sm" onClick={() => enter(r)}>{r.is_guest ? "Şirkete dön" : "Misafir gir"}</Button>
+                  <Button size="sm" variant="destructive" onClick={() => setDel(r)}>Sil</Button>
                 </div></TableCell>
               </TableRow>
             ))}
@@ -132,6 +134,7 @@ function Dashboard() {
       </section>
       {edit && <EditDialog row={edit} onClose={() => setEdit(null)} />}
       {pay && <PaymentDialog row={pay} onClose={() => setPay(null)} />}
+      {del && <DeleteCompanyDialog row={del} onClose={() => setDel(null)} />}
     </>
   );
 }
@@ -206,4 +209,30 @@ function EditDialog({ row, onClose }: { row: Row; onClose: () => void }) {
 
 function AppBadges({ apps }: { apps: string[] }) {
   return <div className="flex flex-wrap gap-1">{LICENSED_APPS.map((a) => <span key={a} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${apps.includes(a) ? "border-primary/50 bg-primary/10" : "text-muted-foreground line-through opacity-60"}`}>{APPS.find((x) => x.id === a)!.name}</span>)}</div>;
+}
+
+function DeleteCompanyDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    setBusy(true);
+    const { error } = await supabase.rpc("platform_company_delete", { _company_id: row.company_id });
+    setBusy(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    if (localStorage.getItem("noxstock.company") === row.company_id) localStorage.removeItem("noxstock.company");
+    toast.success(`${row.company_name} silindi`);
+    qc.invalidateQueries();
+    onClose();
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Şirketi kalıcı olarak sil</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground"><b>{row.company_name}</b> şirketinin tüm ürünleri, carileri, belgeleri, kasa hareketleri, yedekleri, lisansı ve üyelikleri silinecek. Bu işlem geri alınamaz.</p>
+        <div className="space-y-1"><Label>Onay için şirket adını yazın</Label><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={row.company_name} /></div>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Vazgeç</Button><Button variant="destructive" disabled={busy || confirm.trim() !== row.company_name} onClick={remove}>{busy ? "Siliniyor…" : "Kalıcı olarak sil"}</Button></div>
+      </DialogContent>
+    </Dialog>
+  );
 }

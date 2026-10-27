@@ -51,3 +51,25 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
   });
+
+export const deleteStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: { companyId: string; employeeId: string }) => i)
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_company_permission", { _company_id: data.companyId, _permission: "staff.manage" });
+    if (!ok) throw new Error("Bu işlem için yetkiniz yok");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: emp } = await supabaseAdmin.from("employees").select("id,user_id").eq("id", data.employeeId).eq("company_id", data.companyId).maybeSingle();
+    if (!emp) throw new Error("Personel bulunamadı");
+    if (emp.user_id) {
+      if (emp.user_id === context.userId) throw new Error("Kendi hesabınızı silemezsiniz");
+      const { data: mem } = await supabaseAdmin.from("company_members").select("role").eq("company_id", data.companyId).eq("user_id", emp.user_id).maybeSingle();
+      if (mem?.role === "owner") throw new Error("Şirket sahibi silinemez");
+      if (mem) await assertManager(context.supabase, data.companyId, mem.role as Role);
+      await supabaseAdmin.from("company_member_permissions").delete().eq("company_id", data.companyId).eq("user_id", emp.user_id);
+      await supabaseAdmin.from("company_members").delete().eq("company_id", data.companyId).eq("user_id", emp.user_id);
+    }
+    const { error } = await supabaseAdmin.from("employees").delete().eq("id", emp.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
