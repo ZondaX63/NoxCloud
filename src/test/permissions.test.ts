@@ -18,3 +18,17 @@ describe("dinamik yetkiler", () => {
     expect(pageAllowed("/faturalar/abc", ["documents.view"])).toBe(true);
   });
 });
+
+import { PERMISSION_PRESETS, matchPreset } from "@/lib/permissions";
+describe("yetki grupları", () => {
+  it("kasiyer yalnızca POS sayfasını görür", () => {
+    const c = PERMISSION_PRESETS.find((p) => p.id === "cashier")!;
+    expect(pageAllowed("/pos", c.permissions)).toBe(true);
+    expect(pageAllowed("/kasa-banka", c.permissions)).toBe(false);
+    expect(pageAllowed("/raporlar", c.permissions)).toBe(false);
+  });
+  it("kutucuk değişince grup özel olur", () => {
+    expect(matchPreset(["pos.sell"])?.id).toBe("cashier");
+    expect(matchPreset(["pos.sell", "reports.view"])).toBeUndefined();
+  });
+});

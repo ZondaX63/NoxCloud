@@ -20,6 +20,18 @@ export const ALL_PERMISSIONS: string[] = PERMISSION_GROUPS.flatMap((g) => g.item
 export const MEMBER_DEFAULTS = ["pos.sell", "documents.view", "documents.create", "payments.manage", "counts.post", "products.edit", "partners.edit"];
 export function defaultPermissions(role: "owner" | "admin" | "member") { return role === "member" ? MEMBER_DEFAULTS : ALL_PERMISSIONS; }
 
+/** Hazır yetki grupları — seçildikten sonra kutucuklarla serbestçe düzenlenebilir. */
+export const PERMISSION_PRESETS: { id: string; label: string; role: "admin" | "member"; permissions: string[] }[] = [
+  { id: "cashier", label: "Kasiyer / Tezgâhtar", role: "member", permissions: ["pos.sell"] },
+  { id: "warehouse", label: "Depocu / Stok görevlisi", role: "member", permissions: ["counts.post", "products.edit", "documents.view"] },
+  { id: "sales", label: "Plasiyer / Satış temsilcisi", role: "member", permissions: ["pos.sell", "documents.view", "documents.create", "payments.manage", "partners.edit"] },
+  { id: "accounting", label: "Ön muhasebe / Finans", role: "member", permissions: ["documents.view", "documents.create", "documents.cancel", "payments.manage", "cash.manage", "cash.cancel", "instruments.manage", "partners.edit", "partners.opening", "partners.transfer"] },
+  { id: "manager", label: "Mağaza müdürü", role: "admin", permissions: ALL_PERMISSIONS },
+];
+export function matchPreset(perms: string[]) {
+  const s = [...perms].sort().join(); return PERMISSION_PRESETS.find((p) => [...p.permissions].sort().join() === s);
+}
+
 /** Sayfa → gereken yetki. Listede olmayan sayfalar tüm üyelere açıktır. */
 export const PAGE_PERMISSIONS: Record<string, string> = {
   "/pos": "pos.sell", "/faturalar": "documents.view", "/irsaliyeler": "documents.view", "/tahsilatlar": "payments.manage", "/vade-takibi": "payments.manage",
