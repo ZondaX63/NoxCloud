@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { Can } from "@/lib/permissions";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, money, newOperationKey, qty } from "@/lib/format";
 import { useLatestRates } from "@/lib/fx";
