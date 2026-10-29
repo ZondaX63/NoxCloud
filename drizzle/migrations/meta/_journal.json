@@ -218,6 +218,13 @@
       "when": 1793280945396,
       "tag": "0030_read_only_view_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793282612612,
+      "tag": "0031_document_pay_permission",
+      "breakpoints": true
     }
   ]
 }
