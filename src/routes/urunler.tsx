@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { Can } from "@/lib/permissions";
 import { useCompanyId } from "@/lib/company";
 import { errMsg, money, newOperationKey, qty } from "@/lib/format";
 import { useLatestRates } from "@/lib/fx";
@@ -71,10 +72,12 @@ function ProductsRoute() {
     <AppShell
       title="Ürün & Stok"
       actions={
-        <Button onClick={() => setEditing("new")}>
-          <Plus className="mr-1 h-4 w-4" />
-          Yeni ürün
-        </Button>
+        <Can perm="products.edit">
+          <Button onClick={() => setEditing("new")}>
+            <Plus className="mr-1 h-4 w-4" />
+            Yeni ürün
+          </Button>
+        </Can>
       }
     >
       <ProductsPage editing={editing} setEditing={setEditing} />

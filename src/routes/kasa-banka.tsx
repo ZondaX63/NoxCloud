@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { Can } from "@/lib/permissions";
 import { useCompany, useCompanyId } from "@/lib/company";
 import { ACCOUNT_TYPE_LABEL, TX_INFLOW, TX_TYPE_LABEL, dateTime, errMsg, money, newOperationKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -39,12 +40,12 @@ function AccountsRoute() {
     <AppShell
       title="Kasa & Banka"
       actions={
-        <>
+        <Can perm="cash.manage">
           <Button variant="outline" onClick={() => setDialog("income")}><ArrowDownLeft className="mr-1 h-4 w-4" />Para girişi</Button>
           <Button variant="outline" onClick={() => setDialog("expense")}><ArrowUpRight className="mr-1 h-4 w-4" />Para çıkışı</Button>
           <Button variant="outline" onClick={() => setDialog("transfer")}><ArrowLeftRight className="mr-1 h-4 w-4" />Virman</Button>
           <Button onClick={() => setDialog("account")}><Plus className="mr-1 h-4 w-4" />Yeni hesap</Button>
-        </>
+        </Can>
       }
     >
       <AccountsPage dialog={dialog} setDialog={setDialog} />
