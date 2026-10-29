@@ -1583,6 +1583,204 @@ INSERT INTO public.company_backups(company_id,name,payload) VALUES(_company_id,c
 INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action) VALUES(_company_id,auth.uid(),'company_backups',r,'BACKUP_IMPORT');
 RETURN r; END $$;
 
+-- ===== 0024_fast_backup_restore.sql =====
+CREATE OR REPLACE FUNCTION public.company_backup_restore(_backup_id uuid,_name text,_operation_key text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE b public.company_backups; cid uuid; previous uuid; t text; cols text; rows jsonb; BEGIN
+SELECT * INTO b FROM public.company_backups WHERE id=_backup_id;
+IF NOT FOUND OR NOT public.has_company_role(b.company_id,ARRAY['owner']::public.company_role[]) OR length(trim(_name))=0 THEN RAISE EXCEPTION 'Yetki veya şirket adı geçersiz'; END IF;
+previous:=public.operation_begin(b.company_id,_operation_key,'restore',jsonb_build_object('backup',_backup_id,'name',_name)); IF previous IS NOT NULL THEN RETURN previous; END IF;
+cid:=public.create_company(_name);
+CREATE TEMP TABLE IF NOT EXISTS _restore_map(old text PRIMARY KEY, new text NOT NULL) ON COMMIT DROP;
+TRUNCATE _restore_map;
+INSERT INTO _restore_map VALUES (b.company_id::text, cid::text);
+INSERT INTO _restore_map(old,new) SELECT i, gen_random_uuid()::text FROM (SELECT DISTINCT e->>'id' i FROM jsonb_each(b.payload) p(k,v), jsonb_array_elements(CASE WHEN jsonb_typeof(p.v)='array' THEN p.v ELSE '[]'::jsonb END) e WHERE e->>'id' IS NOT NULL AND e->>'id'<>b.company_id::text) q ON CONFLICT DO NOTHING;
+PERFORM set_config('noxstock.trusted_restore',cid::text,true);
+FOREACH t IN ARRAY ARRAY['product_catalog_options','products','product_oem_codes','product_cross_codes','business_partners','product_suppliers','accounts','documents','document_items','account_transactions','stock_movements','payment_instruments','partner_openings','inventory_counts','inventory_count_items','company_settings','employees','delivery_notes','operation_requests'] LOOP
+  CONTINUE WHEN jsonb_typeof(b.payload->t) IS DISTINCT FROM 'array';
+  SELECT coalesce(jsonb_agg(r),'[]'::jsonb) INTO rows FROM (
+    SELECT (SELECT jsonb_object_agg(x.k, CASE WHEN jsonb_typeof(x.v)='string' AND m.new IS NOT NULL THEN to_jsonb(m.new) ELSE x.v END)
+            FROM jsonb_each(e) x(k,v) LEFT JOIN _restore_map m ON m.old = (x.v#>>'{}')) r
+    FROM jsonb_array_elements(b.payload->t) e) s;
+  SELECT string_agg(quote_ident(attname),',' ORDER BY attnum) INTO cols FROM pg_attribute WHERE attrelid=format('public.%I',t)::regclass AND attnum>0 AND NOT attisdropped AND attgenerated='';
+  EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM jsonb_populate_recordset(NULL::public.%I,$1)',t,cols,cols,t) USING rows;
+END LOOP;
+PERFORM set_config('noxstock.trusted_restore','',true);
+UPDATE public.operation_requests SET result_id=cid WHERE company_id=b.company_id AND operation_key=_operation_key;
+INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(b.company_id,auth.uid(),'company_backups',b.id,'RESTORE',jsonb_build_object('new_company_id',cid));
+RETURN cid; END $$;
+
+-- ===== 0025_token_product_search.sql =====
+CREATE OR REPLACE FUNCTION public.search_products(_company_id uuid,_q text) RETURNS SETOF public.products LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$
+SELECT p.* FROM public.products p
+WHERE p.company_id=_company_id AND (
+  coalesce(trim(_q),'')='' OR p.barcode=trim(_q) OR NOT EXISTS (
+    SELECT 1 FROM unnest(regexp_split_to_array(lower(trim(_q)),'\s+')) t(tok)
+    WHERE tok<>'' AND NOT (
+      lower(p.name) LIKE '%'||tok||'%' OR lower(p.sku) LIKE '%'||tok||'%'
+      OR (length(regexp_replace(tok,'[^A-Za-z0-9]','','g'))>0 AND (
+        EXISTS(SELECT 1 FROM public.product_oem_codes o WHERE o.product_id=p.id AND o.normalized_code LIKE '%'||upper(regexp_replace(tok,'[^A-Za-z0-9]','','g'))||'%')
+        OR EXISTS(SELECT 1 FROM public.product_cross_codes c WHERE c.product_id=p.id AND upper(regexp_replace(c.code,'[^A-Za-z0-9]','','g')) LIKE '%'||upper(regexp_replace(tok,'[^A-Za-z0-9]','','g'))||'%')))
+    )
+  )
+) ORDER BY p.name LIMIT 200 $$;
+
+-- ===== 0026_partner_free_payment.sql =====
+ALTER TABLE public.account_transactions ADD COLUMN IF NOT EXISTS affects_partner boolean NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.partner_payment_post(_partner_id uuid,_account_id uuid,_inflow boolean,_amount numeric,_date timestamptz,_description text,_fifo boolean,_operation_key text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE p public.business_partners; a public.accounts; rest numeric; d record; part numeric; n int:=0; t uuid; allocated jsonb:='[]'::jsonb; existing uuid;
+BEGIN
+ SELECT * INTO p FROM public.business_partners WHERE id=_partner_id;
+ IF NOT FOUND OR NOT public.has_company_permission(p.company_id,'payments.manage') THEN RAISE EXCEPTION 'Yetkiniz yok'; END IF;
+ IF _operation_key IS NULL OR length(_operation_key)<8 THEN RAISE EXCEPTION 'İşlem anahtarı gerekli'; END IF;
+ IF _amount IS NULL OR _amount::text IN ('NaN','Infinity','-Infinity') OR _amount<=0 OR round(_amount,2)<>_amount THEN RAISE EXCEPTION 'Geçersiz tutar'; END IF;
+ PERFORM 1 FROM public.companies WHERE id=p.company_id FOR UPDATE;
+ SELECT id INTO existing FROM public.account_transactions WHERE company_id=p.company_id AND (operation_key=_operation_key OR operation_key LIKE _operation_key||':%') LIMIT 1;
+ IF existing IS NOT NULL THEN RETURN jsonb_build_object('duplicate',true); END IF;
+ SELECT * INTO a FROM public.accounts WHERE id=_account_id AND company_id=p.company_id;
+ IF a.id IS NULL OR a.currency<>'TRY' OR NOT a.is_active THEN RAISE EXCEPTION 'Aktif TL hesabı seçin'; END IF;
+ PERFORM 1 FROM public.business_partners WHERE id=p.id FOR UPDATE;
+ rest:=_amount;
+ IF _fifo THEN
+  FOR d IN SELECT id, doc_number, grand_total-paid_amount AS remaining FROM public.documents
+    WHERE company_id=p.company_id AND business_partner_id=p.id AND status IN ('approved','partially_paid')
+      AND type IN (CASE WHEN _inflow THEN 'sale_invoice'::document_type ELSE 'purchase_invoice'::document_type END, CASE WHEN _inflow THEN 'pos_sale'::document_type ELSE 'sales_return'::document_type END, CASE WHEN _inflow THEN 'purchase_return'::document_type ELSE 'purchase_invoice'::document_type END)
+      AND grand_total-paid_amount>0
+    ORDER BY coalesce(due_date,doc_date), doc_date, created_at
+  LOOP
+   EXIT WHEN rest<=0;
+   part:=least(rest,d.remaining); n:=n+1;
+   PERFORM public.document_pay(d.id,a.id,part,_operation_key||':'||n,coalesce(nullif(_description,''),'Cari tahsilat')||' · '||d.doc_number);
+   allocated:=allocated||jsonb_build_object('document_id',d.id,'doc_number',d.doc_number,'amount',part);
+   rest:=rest-part;
+  END LOOP;
+ END IF;
+ IF rest>0 THEN
+  t:=public.account_post(a.id,CASE WHEN _inflow THEN 'collection'::account_tx_type ELSE 'payment'::account_tx_type END,rest,coalesce(nullif(_description,''),CASE WHEN _inflow THEN 'Serbest cari tahsilat' ELSE 'Serbest cari ödeme' END),_operation_key,coalesce(_date,now()),p.id);
+  UPDATE public.account_transactions SET affects_partner=true WHERE id=t;
+  UPDATE public.business_partners SET balance=balance+CASE WHEN _inflow THEN -rest ELSE rest END WHERE id=p.id;
+ END IF;
+ RETURN jsonb_build_object('allocated',allocated,'unallocated',rest,'transaction_id',t);
+END $$;
+REVOKE ALL ON FUNCTION public.partner_payment_post(uuid,uuid,boolean,numeric,timestamptz,text,boolean,text) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.partner_payment_post(uuid,uuid,boolean,numeric,timestamptz,text,boolean,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.payment_cancel_effect() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE d public.documents;
+BEGIN
+ IF OLD.status='active' AND NEW.status='cancelled' AND OLD.document_id IS NOT NULL THEN
+ SELECT * INTO d FROM public.documents WHERE id=OLD.document_id FOR UPDATE;
+ UPDATE public.documents SET paid_amount=paid_amount-OLD.amount,status=CASE WHEN paid_amount-OLD.amount=0 THEN 'approved'::public.document_status ELSE 'partially_paid'::public.document_status END WHERE id=d.id;
+ UPDATE public.business_partners SET balance=balance+CASE WHEN d.type IN ('sale_invoice','purchase_return','pos_sale') THEN OLD.amount ELSE -OLD.amount END WHERE id=d.business_partner_id;
+ UPDATE public.payment_instruments SET status='pending',transaction_id=NULL WHERE transaction_id=OLD.id;
+ ELSIF OLD.status='active' AND NEW.status='cancelled' AND OLD.affects_partner AND OLD.business_partner_id IS NOT NULL THEN
+ UPDATE public.business_partners SET balance=balance+CASE WHEN OLD.type='collection' THEN OLD.amount ELSE -OLD.amount END WHERE id=OLD.business_partner_id;
+ END IF; RETURN NEW;
+END $$;
+
+-- ===== 0027_license_apps.sql =====
+ALTER TABLE public.tenant_licenses ADD COLUMN IF NOT EXISTS apps text[] NOT NULL DEFAULT ARRAY['stock','sales','finance'];
+
+CREATE OR REPLACE FUNCTION public.platform_license_set(_company_id uuid, _plan text, _max_products int, _max_users int, _apps text[], _modules text[], _expires_at timestamptz) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'platform_admin') THEN RAISE EXCEPTION 'Yetkiniz yok'; END IF;
+  IF _max_products < 1 OR _max_users < 1 THEN RAISE EXCEPTION 'Limitler en az 1 olmalı'; END IF;
+  IF EXISTS (SELECT 1 FROM unnest(coalesce(_apps,'{}')) a WHERE a NOT IN ('stock','sales','finance')) THEN RAISE EXCEPTION 'Geçersiz uygulama'; END IF;
+  UPDATE public.tenant_licenses SET plan = _plan, max_products = _max_products, max_users = _max_users,
+    apps = coalesce(_apps,'{}'), modules = coalesce(_modules,'{}'), expires_at = _expires_at, updated_at = now()
+  WHERE company_id = _company_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Şirket bulunamadı'; END IF;
+  INSERT INTO public.audit_events(company_id, actor_id, entity, entity_id, action, details)
+  VALUES (_company_id, auth.uid(), 'tenant_licenses', _company_id, 'lisans_guncelleme', jsonb_build_object('plan', _plan, 'apps', _apps, 'modules', _modules, 'max_products', _max_products, 'max_users', _max_users, 'expires_at', _expires_at));
+END $$;
+REVOKE EXECUTE ON FUNCTION public.platform_license_set(uuid, text, int, int, text[], text[], timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.platform_license_set(uuid, text, int, int, text[], text[], timestamptz) TO authenticated;
+
+-- ===== 0028_employee_user_link.sql =====
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS user_id uuid;
+CREATE UNIQUE INDEX IF NOT EXISTS employees_company_user_uidx ON public.employees(company_id,user_id) WHERE user_id IS NOT NULL;
+
+-- ===== 0029_company_delete.sql =====
+CREATE OR REPLACE FUNCTION public.platform_company_delete(_company_id uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public SET statement_timeout = '300s' AS $$
+DECLARE t text;
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'platform_admin') THEN RAISE EXCEPTION 'Yetkisiz'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.companies WHERE id = _company_id) THEN RAISE EXCEPTION 'Şirket bulunamadı'; END IF;
+  PERFORM 1 FROM public.companies WHERE id = _company_id FOR UPDATE;
+  FOREACH t IN ARRAY ARRAY['inventory_count_items','inventory_counts','warehouse_transfers','warehouse_stock','warehouses','delivery_notes','payment_instruments','stock_movements','account_transactions','document_items','documents','partner_notes','partner_openings','partner_transfers','product_suppliers','product_images','product_cross_codes','product_oem_codes','products','product_catalog_options','business_partners','accounts','company_settings','employees','document_sequences','operation_requests','company_backups','license_payments','tenant_licenses','company_member_permissions','company_members','audit_events'] LOOP
+    EXECUTE format('DELETE FROM public.%I WHERE company_id = $1', t) USING _company_id;
+  END LOOP;
+  DELETE FROM public.companies WHERE id = _company_id;
+END $$;
+REVOKE ALL ON FUNCTION public.platform_company_delete(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.platform_company_delete(uuid) TO authenticated;
+
+-- ===== 0030_read_only_view_permissions.sql =====
+CREATE OR REPLACE FUNCTION public.permission_catalog() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
+  SELECT ARRAY['pos.sell','documents.view','documents.create','documents.cancel','payments.view','payments.manage','cash.view','cash.manage','cash.cancel','instruments.view','instruments.manage','reports.view','staff.view','staff.manage','counts.view','counts.post','products.view','products.edit','partners.view','partners.edit','partners.opening','partners.transfer','members.view','settings.manage']
+$$;
+CREATE OR REPLACE FUNCTION public.default_role_permissions(_role public.company_role) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN _role = 'member' THEN ARRAY['pos.sell','documents.view','documents.create','payments.view','payments.manage','counts.view','counts.post','products.view','products.edit','partners.view','partners.edit']
+  ELSE public.permission_catalog() END
+$$;
+-- Backfill: anyone who could manage a page keeps seeing it; everyone keeps product/partner lists.
+UPDATE public.company_member_permissions p SET permissions = (
+  SELECT array_agg(DISTINCT x ORDER BY x) FROM unnest(p.permissions || ARRAY['products.view','partners.view']
+    || CASE WHEN 'payments.manage' = ANY(p.permissions) THEN ARRAY['payments.view'] ELSE '{}' END
+    || CASE WHEN 'cash.manage' = ANY(p.permissions) OR 'cash.cancel' = ANY(p.permissions) THEN ARRAY['cash.view'] ELSE '{}' END
+    || CASE WHEN 'instruments.manage' = ANY(p.permissions) THEN ARRAY['instruments.view'] ELSE '{}' END
+    || CASE WHEN 'staff.manage' = ANY(p.permissions) THEN ARRAY['staff.view'] ELSE '{}' END
+    || CASE WHEN 'counts.post' = ANY(p.permissions) THEN ARRAY['counts.view'] ELSE '{}' END) x);
+
+-- ===== 0031_document_pay_permission.sql =====
+CREATE OR REPLACE FUNCTION public.document_pay(_document_id uuid, _account_id uuid, _amount numeric, _operation_key text, _description text DEFAULT ''::text)
+ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE d public.documents; a public.accounts; t uuid; inflow boolean;
+BEGIN
+ SELECT company_id INTO d.company_id FROM public.documents WHERE id=_document_id;
+ IF d.company_id IS NULL OR NOT public.is_company_member(d.company_id) THEN RAISE EXCEPTION 'Belge bulunamadı'; END IF;
+ PERFORM 1 FROM public.companies WHERE id=d.company_id FOR UPDATE;
+ SELECT * INTO d FROM public.documents WHERE id=_document_id FOR UPDATE;
+ IF NOT (public.has_company_permission(d.company_id,'payments.manage')
+   OR (d.type='pos_sale' AND public.has_company_permission(d.company_id,'pos.sell'))
+   OR (coalesce(_description,'') LIKE 'Çek/senet:%' AND public.has_company_permission(d.company_id,'instruments.manage'))) THEN
+   RAISE EXCEPTION 'Yetkiniz yok'; END IF;
+ SELECT id INTO t FROM public.account_transactions WHERE company_id=d.company_id AND operation_key=_operation_key;
+ IF t IS NOT NULL THEN IF EXISTS(SELECT 1 FROM public.account_transactions WHERE id=t AND document_id=d.id AND account_id=_account_id) THEN RETURN t; ELSE RAISE EXCEPTION 'İşlem anahtarı başka işleme ait'; END IF; END IF;
+ IF d.status NOT IN ('approved','partially_paid') OR d.type NOT IN ('sale_invoice','purchase_invoice','sales_return','purchase_return','pos_sale') THEN RAISE EXCEPTION 'Belge ödemeye uygun değil'; END IF;
+ IF _amount IS NULL OR _amount::text IN ('NaN','Infinity','-Infinity') OR _amount<=0 OR round(_amount,2)<>_amount OR _amount>d.grand_total-d.paid_amount THEN RAISE EXCEPTION 'Tutar kalan borcu aşamaz ve kuruş hassasiyetinde olmalı'; END IF;
+ SELECT * INTO a FROM public.accounts WHERE id=_account_id AND company_id=d.company_id;
+ IF a.id IS NULL OR a.currency<>'TRY' OR NOT a.is_active THEN RAISE EXCEPTION 'Aktif TL hesabı seçin'; END IF;
+ inflow:=d.type IN ('sale_invoice','purchase_return','pos_sale');
+ t:=public.account_post(a.id,CASE WHEN inflow THEN 'collection'::public.account_tx_type ELSE 'payment'::public.account_tx_type END,_amount,_description,_operation_key,now(),d.business_partner_id);
+ UPDATE public.account_transactions SET document_id=d.id WHERE id=t;
+ UPDATE public.documents SET paid_amount=paid_amount+_amount,status=CASE WHEN paid_amount+_amount=grand_total THEN 'paid'::public.document_status ELSE 'partially_paid'::public.document_status END WHERE id=d.id;
+ UPDATE public.business_partners SET balance=balance+CASE WHEN inflow THEN -_amount ELSE _amount END WHERE id=d.business_partner_id;
+ RETURN t;
+END $function$;
+
+-- ===== 0032_scale_sort_indexes.sql =====
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+CREATE INDEX IF NOT EXISTS products_company_name_idx ON public.products (company_id, name);
+CREATE INDEX IF NOT EXISTS products_company_qty_idx ON public.products (company_id, quantity);
+CREATE INDEX IF NOT EXISTS products_company_created_idx ON public.products (company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS business_partners_company_name_idx ON public.business_partners (company_id, name);
+CREATE INDEX IF NOT EXISTS business_partners_company_balance_idx ON public.business_partners (company_id, balance);
+CREATE INDEX IF NOT EXISTS business_partners_name_trgm_idx ON public.business_partners USING gin (name extensions.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS documents_company_total_idx ON public.documents (company_id, grand_total);
+CREATE INDEX IF NOT EXISTS documents_company_due_idx ON public.documents (company_id, due_date);
+CREATE INDEX IF NOT EXISTS documents_company_number_idx ON public.documents (company_id, doc_number);
+CREATE INDEX IF NOT EXISTS documents_number_trgm_idx ON public.documents USING gin (doc_number extensions.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS payment_instruments_company_status_due_idx ON public.payment_instruments (company_id, status, due_date);
+CREATE INDEX IF NOT EXISTS stock_movements_company_type_date_idx ON public.stock_movements (company_id, type, movement_date DESC);
+CREATE INDEX IF NOT EXISTS product_cross_codes_company_idx ON public.product_cross_codes (company_id, product_id);
+CREATE INDEX IF NOT EXISTS product_oem_codes_product_idx ON public.product_oem_codes (product_id);
+CREATE INDEX IF NOT EXISTS product_cross_codes_product_idx ON public.product_cross_codes (product_id);
+
 -- ===== production bootstrap =====
 INSERT INTO storage.buckets(id, name, public) VALUES ('product-images','product-images',false) ON CONFLICT (id) DO NOTHING;
 COMMIT;

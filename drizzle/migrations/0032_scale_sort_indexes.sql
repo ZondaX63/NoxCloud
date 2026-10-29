@@ -1,0 +1,16 @@
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+CREATE INDEX IF NOT EXISTS products_company_name_idx ON public.products (company_id, name);
+CREATE INDEX IF NOT EXISTS products_company_qty_idx ON public.products (company_id, quantity);
+CREATE INDEX IF NOT EXISTS products_company_created_idx ON public.products (company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS business_partners_company_name_idx ON public.business_partners (company_id, name);
+CREATE INDEX IF NOT EXISTS business_partners_company_balance_idx ON public.business_partners (company_id, balance);
+CREATE INDEX IF NOT EXISTS business_partners_name_trgm_idx ON public.business_partners USING gin (name extensions.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS documents_company_total_idx ON public.documents (company_id, grand_total);
+CREATE INDEX IF NOT EXISTS documents_company_due_idx ON public.documents (company_id, due_date);
+CREATE INDEX IF NOT EXISTS documents_company_number_idx ON public.documents (company_id, doc_number);
+CREATE INDEX IF NOT EXISTS documents_number_trgm_idx ON public.documents USING gin (doc_number extensions.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS payment_instruments_company_status_due_idx ON public.payment_instruments (company_id, status, due_date);
+CREATE INDEX IF NOT EXISTS stock_movements_company_type_date_idx ON public.stock_movements (company_id, type, movement_date DESC);
+CREATE INDEX IF NOT EXISTS product_cross_codes_company_idx ON public.product_cross_codes (company_id, product_id);
+CREATE INDEX IF NOT EXISTS product_oem_codes_product_idx ON public.product_oem_codes (product_id);
+CREATE INDEX IF NOT EXISTS product_cross_codes_product_idx ON public.product_cross_codes (product_id);

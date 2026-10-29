@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
+import { SortHead } from "@/components/SortHead";
+import { ListPagination } from "@/components/ListPagination";
+import type { SortState } from "@/lib/sorting";
+import { pagerProps, serverPageQuery, useServerPage } from "@/lib/server-page";
 import { overdueDays } from "@/lib/due";
 import { PartnerName } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -49,26 +53,32 @@ function DocumentsPage() {
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
   const [q, setQ] = useState("");
+  const dq = useDeferredValue(q);
+  const [sort, setSort] = useState<SortState<"doc_date" | "doc_number" | "due_date" | "grand_total" | "paid_amount">>({ key: "doc_date", dir: "desc" });
+  const pager = useServerPage([type, status, dq, sort]);
 
-  const list = useQuery({
-    queryKey: ["documents", companyId, type, status, q],
+  const query = useQuery({
+    queryKey: ["documents", companyId, type, status, dq, sort, pager.page, pager.size],
+    ...serverPageQuery,
     queryFn: async () => {
       let query = supabase
         .from("documents")
-        .select("id, doc_number, type, status, doc_date, grand_total, paid_amount, due_date, currency, business_partner_id, business_partners(name)")
+        .select("id, doc_number, type, status, doc_date, grand_total, paid_amount, due_date, currency, business_partner_id, business_partners(name)", { count: "exact" })
         .eq("company_id", companyId)
-        .order("doc_date", { ascending: false })
-        .limit(300);
+        .order(sort.key, { ascending: sort.dir === "asc", nullsFirst: false })
+        .order("id")
+        .range(pager.from, pager.to);
       if (type !== "all") query = query.eq("type", type as never);
       if (status === "overdue") query = query.in("status", ["approved", "partially_paid"]).lt("due_date", new Date().toISOString());
       else if (status !== "all") query = query.eq("status", status as never);
-      const term = q.trim().replace(/[%,()]/g, "");
+      const term = dq.trim().replace(/[%,()]/g, "");
       if (term) query = query.ilike("doc_number", `%${term}%`);
-      const { data, error } = await query;
+      const { data, error, count } = await query;
       if (error) throw error;
-      return data;
+      return { rows: data, total: count ?? 0 };
     },
   });
+  const list = { data: query.data?.rows };
 
   return (
     <div className="space-y-4">
@@ -100,14 +110,14 @@ function DocumentsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Belge no</TableHead>
+              <SortHead label="Belge no" k="doc_number" sort={sort} onSort={setSort} />
               <TableHead>Tür</TableHead>
               <TableHead>Cari</TableHead>
-              <TableHead>Tarih</TableHead>
+              <SortHead label="Tarih" k="doc_date" sort={sort} onSort={setSort} firstDir="desc" />
               <TableHead>Durum</TableHead>
-              <TableHead>Vade</TableHead>
-              <TableHead className="text-right">Tutar</TableHead>
-              <TableHead className="text-right">Ödenen</TableHead>
+              <SortHead label="Vade" k="due_date" sort={sort} onSort={setSort} />
+              <SortHead label="Tutar" k="grand_total" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
+              <SortHead label="Ödenen" k="paid_amount" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
               <TableHead className="text-right">Kalan</TableHead>
             </TableRow>
           </TableHeader>
@@ -134,6 +144,7 @@ function DocumentsPage() {
             )}
           </TableBody>
         </Table>
+        <div className="px-3"><ListPagination {...pagerProps(pager, query.data?.total ?? 0)} /></div>
       </div>
     </div>
   );
