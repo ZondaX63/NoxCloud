@@ -225,6 +225,13 @@
       "when": 1793282612612,
       "tag": "0031_document_pay_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793283514272,
+      "tag": "0032_scale_sort_indexes",
+      "breakpoints": true
     }
   ]
 }
