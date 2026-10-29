@@ -1,3 +1,4 @@
+import { Can } from "@/lib/permissions";
 import { overdueDays } from "@/lib/due";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -108,7 +109,7 @@ function DocDetail() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&<Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button>}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
+      <div className="flex flex-wrap gap-2 print:hidden">{d.status==="approved"&&d.type==="offer"&&<><Button disabled={busy} variant="outline" onClick={()=>convert("sale_order")}>Siparişe dönüştür</Button><Button disabled={busy} onClick={()=>convert("sale_invoice")}>Faturaya dönüştür</Button></>}{d.status==="approved"&&["sale_order","purchase_order"].includes(d.type)&&<Button disabled={busy} onClick={()=>convert(d.type==="purchase_order"?"purchase_invoice":"sale_invoice")}>Faturaya dönüştür</Button>}{["sale_invoice","purchase_invoice"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&(delivery.data?<Button asChild variant="outline"><Link to="/irsaliyeler">İrsaliye: {delivery.data.number}</Link></Button>:<Can perm="documents.create"><Button variant="outline" onClick={()=>{setOperationKey(newOperationKey());setRecipient(p?.name??"");setAddress(p?.address??"");setDeliveryOpen(true);}}>İrsaliye oluştur</Button></Can>)}{["sale_invoice","purchase_invoice","pos_sale"].includes(d.type)&&!["draft","cancelled"].includes(d.status)&&d.business_partner_id&&<Can perm="documents.create"><Button variant="outline" onClick={()=>setReturnOpen(true)}>İade oluştur</Button></Can>}{d.type==="pos_sale"&&<Button variant="outline" onClick={()=>{document.body.classList.add("thermal-print");window.print();document.body.classList.remove("thermal-print");}}>Termal fiş yazdır</Button>}</div>
       {(["sale_invoice", "purchase_invoice", "sales_return", "purchase_return", "pos_sale"].includes(d.type)) && (() => {
         const remaining = Number(d.grand_total) - Number(d.paid_amount);
         const late = overdueDays(d.due_date, remaining, d.status);
@@ -120,7 +121,7 @@ function DocDetail() {
               <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Kalan</div><div className={`num font-semibold ${remaining > 0 ? "text-destructive" : ""}`}>{money(remaining)}</div></div>
               <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">Vade</div><div className="text-sm font-semibold">{d.due_date ? new Date(d.due_date).toLocaleDateString("tr-TR") : "—"}</div>{late > 0 && <div className="text-xs font-medium text-destructive">{late} gün gecikti</div>}</div>
             </div>
-            {["approved", "partially_paid"].includes(d.status) && remaining > 0 && <div className="flex justify-end"><Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button></div>}
+            {["approved", "partially_paid"].includes(d.status) && remaining > 0 && <Can perm="payments.manage"><div className="flex justify-end"><Button onClick={() => setPayOpen(true)}>{["sale_invoice", "purchase_return", "pos_sale"].includes(d.type) ? "Tahsilat al" : "Ödeme yap"}</Button></div></Can>}
             <div className="rounded-lg border bg-card">
               <div className="border-b px-3 py-2 text-sm font-semibold">Tahsilat / ödeme geçmişi</div>
               {payments.data?.length ? (
@@ -136,7 +137,7 @@ function DocDetail() {
       {payOpen && <PaymentDialog documentId={d.id} remaining={Number(d.grand_total) - Number(d.paid_amount)} inflow={["sale_invoice", "purchase_return", "pos_sale"].includes(d.type)} onClose={() => setPayOpen(false)} />}
       {canCancel && (
         <div className="flex justify-end print:hidden">
-          <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button>
+          <Can perm="documents.cancel"><Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><XCircle className="mr-1 h-4 w-4" />Belgeyi iptal et</Button></Can>
         </div>
       )}
       {d.type === "pos_sale" && <div className="thermal-receipt hidden">
