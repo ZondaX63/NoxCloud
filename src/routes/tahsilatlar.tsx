@@ -1,3 +1,4 @@
+import { Can } from "@/lib/permissions";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/tahsilatlar")({ head: () => financeHead("
 
 function TahsilatRoute() {
   const [free, setFree] = useState(false);
-  return <AppShell title="Tahsilat & Ödeme" actions={<Button onClick={() => setFree(true)}><Plus className="mr-1 size-4" />Cari tahsilat / ödeme</Button>}><Page />{free && <PartnerPaymentDialog onClose={() => setFree(false)} />}</AppShell>;
+  return <AppShell title="Tahsilat & Ödeme" actions={<Can perm="payments.manage"><Button onClick={() => setFree(true)}><Plus className="mr-1 size-4" />Cari tahsilat / ödeme</Button></Can>}><Page />{free && <PartnerPaymentDialog onClose={() => setFree(false)} />}</AppShell>;
 }
 
 function overdueDays(due: string | null) {
@@ -39,7 +40,7 @@ function Page() {
         <TableCell>{d.status === "partially_paid" ? <Badge variant="secondary">Kısmi ödendi</Badge> : <Badge variant="outline">Açık</Badge>}</TableCell>
         <TableCell className="num text-right">{money(d.paid_amount)}</TableCell>
         <TableCell className="num text-right">{money(remaining)}</TableCell>
-        <TableCell><Button size="sm" onClick={() => setPay({ id: d.id, remaining, inflow })}>{inflow ? "Tahsil et" : "Öde"}</Button></TableCell>
+        <TableCell><Can perm="payments.manage"><Button size="sm" onClick={() => setPay({ id: d.id, remaining, inflow })}>{inflow ? "Tahsil et" : "Öde"}</Button></Can></TableCell>
       </TableRow>;
     })}
     {q.data?.documents.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Açık fatura yok.</TableCell></TableRow>}
