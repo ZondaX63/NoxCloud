@@ -71,10 +71,12 @@ function ProductsRoute() {
     <AppShell
       title="Ürün & Stok"
       actions={
-        <Button onClick={() => setEditing("new")}>
-          <Plus className="mr-1 h-4 w-4" />
-          Yeni ürün
-        </Button>
+        <Can perm="products.edit">
+          <Button onClick={() => setEditing("new")}>
+            <Plus className="mr-1 h-4 w-4" />
+            Yeni ürün
+          </Button>
+        </Can>
       }
     >
       <ProductsPage editing={editing} setEditing={setEditing} />

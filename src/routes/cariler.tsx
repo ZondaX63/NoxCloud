@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { Can } from "@/lib/permissions";
 import { useCompanyId } from "@/lib/company";
 import { PARTNER_TYPE_LABEL, errMsg, money } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/cariler")({
 function PartnersRoute() {
   const [editing, setEditing] = useState<Partner | "new" | null>(null);
   return (
-    <AppShell title="Cari Hesaplar" actions={<Button onClick={() => setEditing("new")}><Plus className="mr-1 h-4 w-4" />Yeni cari</Button>}>
+    <AppShell title="Cari Hesaplar" actions={<Can perm="partners.edit"><Button onClick={() => setEditing("new")}><Plus className="mr-1 h-4 w-4" />Yeni cari</Button></Can>}>
       <PartnersPage editing={editing} setEditing={setEditing} />
     </AppShell>
   );

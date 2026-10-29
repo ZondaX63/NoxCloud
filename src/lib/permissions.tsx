@@ -63,3 +63,9 @@ export function usePermissions() {
   } });
   return { permissions: q.data, loading: q.isLoading, can: (p: string) => !!q.data?.includes(p) };
 }
+
+/** Yetki yoksa içeriği gizler (yazma butonları için). */
+export function Can({ perm, children }: { perm: string; children: React.ReactNode }) {
+  const { can, permissions } = usePermissions();
+  return !permissions || !can(perm) ? null : children;
+}
