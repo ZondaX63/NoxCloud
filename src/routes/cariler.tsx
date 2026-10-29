@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
+import { SortHead } from "@/components/SortHead";
+import { ListPagination } from "@/components/ListPagination";
+import type { SortState } from "@/lib/sorting";
+import { pagerProps, serverPageQuery, useServerPage } from "@/lib/server-page";
 import { Partner360Button } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,19 +52,25 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
   const companyId = useCompanyId();
   const [tab, setTab] = useState<"all" | "customer" | "supplier">("all");
   const [q, setQ] = useState("");
+  const dq = useDeferredValue(q);
+  const [sort, setSort] = useState<SortState<"name" | "balance" | "credit_limit" | "created_at">>({ key: "name", dir: "asc" });
+  const pager = useServerPage([tab, dq, sort]);
 
-  const list = useQuery({
-    queryKey: ["partners", companyId, tab, q],
+  const query = useQuery({
+    queryKey: ["partners", companyId, tab, dq, sort, pager.page, pager.size],
+    ...serverPageQuery,
     queryFn: async () => {
-      let query = supabase.from("business_partners").select("*").eq("company_id", companyId).order("name").limit(500);
+      let query = supabase.from("business_partners").select("*", { count: "exact" }).eq("company_id", companyId)
+        .order(sort.key, { ascending: sort.dir === "asc" }).order("id").range(pager.from, pager.to);
       if (tab !== "all") query = query.in("type", [tab, "both"]);
-      const term = q.trim().replace(/[%,()]/g, "");
+      const term = dq.trim().replace(/[%,()]/g, "");
       if (term) query = query.or(`name.ilike.%${term}%,tax_number.ilike.%${term}%,phone.ilike.%${term}%`);
-      const { data, error } = await query;
+      const { data, error, count } = await query;
       if (error) throw error;
-      return data;
+      return { rows: data, total: count ?? 0 };
     },
   });
+  const list = { data: query.data?.rows };
 
   return (
     <div className="space-y-4">
