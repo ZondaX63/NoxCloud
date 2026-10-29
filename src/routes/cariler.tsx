@@ -91,12 +91,12 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Cari</TableHead>
+              <SortHead label="Cari" k="name" sort={sort} onSort={setSort} />
               <TableHead>Tür</TableHead>
               <TableHead>Vergi</TableHead>
-              <TableHead className="text-right">Kredi limiti</TableHead>
+              <SortHead label="Kredi limiti" k="credit_limit" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
               <TableHead className="text-right">İskonto</TableHead>
-              <TableHead className="text-right">Bakiye</TableHead>
+              <SortHead label="Bakiye" k="balance" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -128,6 +128,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
             )}
           </TableBody>
         </Table>
+        <div className="px-3"><ListPagination {...pagerProps(pager, query.data?.total ?? 0)} /></div>
       </div>
       {editing && <PartnerDialog partner={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </div>
