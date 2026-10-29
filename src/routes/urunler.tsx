@@ -1,3 +1,5 @@
+import { SortHead } from "@/components/SortHead";
+import { sortRows, type SortState } from "@/lib/sorting";
 import { matchesAll } from "@/lib/search";
 import { useState, useEffect, useMemo, useDeferredValue } from "react";
 import { ListPagination, usePagination } from "@/components/ListPagination";
@@ -185,7 +187,12 @@ function ProductsPage({
         (tab === "low" && low(p)))
     );
   }), [products, prices, codeMap, dq, brand, category, status, min, max, tab]);
-  const pg = usePagination(visible, `${dq}|${brand}|${category}|${status}|${min}|${max}|${tab}`, 25);
+  const [sort, setSort] = useState<SortState<"name" | "quantity" | "sale" | "cost" | "created">>({ key: "name", dir: "asc" });
+  const sorted = useMemo(() => sortRows(visible, (p) => {
+    const pr = prices.get(p.id);
+    return sort.key === "name" ? p.name : sort.key === "quantity" ? Number(p.quantity) : sort.key === "sale" ? pr?.sale ?? null : sort.key === "cost" ? pr?.cost ?? null : p.created_at;
+  }, sort.dir), [visible, prices, sort]);
+  const pg = usePagination(sorted, `${dq}|${brand}|${category}|${status}|${min}|${max}|${tab}|${sort.key}|${sort.dir}`, 25);
   const values = [
     { label: "Toplam ürün", value: String(products.length) },
     {
@@ -331,10 +338,10 @@ function ProductsPage({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Ürün</TableHead>
-              <TableHead className="text-right">Stok</TableHead>
-              <TableHead className="text-right">Satış fiyatı</TableHead>
-              <TableHead className="text-right">Maliyet</TableHead>
+              <SortHead label="Ürün" k="name" sort={sort} onSort={setSort} />
+              <SortHead label="Stok" k="quantity" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
+              <SortHead label="Satış fiyatı" k="sale" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
+              <SortHead label="Maliyet" k="cost" sort={sort} onSort={setSort} firstDir="desc" className="text-right" />
               <TableHead className="text-right">Kâr</TableHead>
               <TableHead>Durum</TableHead>
               <TableHead />
