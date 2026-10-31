@@ -83,6 +83,9 @@ type Line = {
   quantity: string;
   unit_price: string;
   discount_rate: string;
+  discount_rate2: string;
+  discount_rate3: string;
+  discount_rate4: string;
   vat_rate: string;
 };
 
@@ -156,6 +159,9 @@ function NewDocForm() {
         quantity: "1",
         unit_price: String(unit),
         discount_rate: String(disc),
+        discount_rate2: String(partner && side === "sale" ? Number(partner.discount2) : 0),
+        discount_rate3: String(partner && side === "sale" ? Number(partner.discount3) : 0),
+        discount_rate4: String(partner && side === "sale" ? Number(partner.discount4) : 0),
         vat_rate: String(p.vat_rate),
       },
     ]);
@@ -168,6 +174,9 @@ function NewDocForm() {
     quantity: Number(l.quantity) || 0,
     unit_price: Number(l.unit_price) || 0,
     discount_rate: Number(l.discount_rate) || 0,
+    discount_rate2: Number(l.discount_rate2) || 0,
+    discount_rate3: Number(l.discount_rate3) || 0,
+    discount_rate4: Number(l.discount_rate4) || 0,
     vat_rate: Number(l.vat_rate) || 0,
   }));
   const totals = useMemo(() => calcTotals(parsed), [JSON.stringify(parsed)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,6 +194,10 @@ function NewDocForm() {
     }
     if (lines.length === 0) {
       toast.error("En az bir ürün ekleyin");
+      return;
+    }
+    if (parsed.some((l) => [l.discount_rate, l.discount_rate2, l.discount_rate3, l.discount_rate4].some((rate) => !Number.isFinite(rate) || rate < 0 || rate > 100))) {
+      toast.error("İskontolar 0 ile 100 arasında olmalı");
       return;
     }
     setBusy(true);
@@ -272,7 +285,7 @@ function NewDocForm() {
               </>
             )}
             {side === "sale" && Number(partner.discount1) > 0 && (
-              <> · Varsayılan iskonto: %{Number(partner.discount1)}</>
+              <> · Varsayılan iskontolar: {[partner.discount1, partner.discount2, partner.discount3, partner.discount4].map((d) => `%${Number(d)}`).join(" / ")}</>
             )}
             {side === "sale" &&
               type === "sale_invoice" &&
@@ -331,7 +344,7 @@ function NewDocForm() {
               <TableHead>Ürün</TableHead>
               <TableHead className="w-24">Miktar</TableHead>
               <TableHead className="w-32">Birim fiyat</TableHead>
-              <TableHead className="w-24">İsk. %</TableHead>
+              <TableHead className="min-w-72">İskonto %</TableHead>
               <TableHead className="w-24">KDV %</TableHead>
               <TableHead className="text-right">Tutar</TableHead>
               <TableHead />
@@ -391,15 +404,14 @@ function NewDocForm() {
                     />
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      aria-label="İskonto"
-                      value={l.discount_rate}
-                      onChange={update(l.key, "discount_rate")}
-                    />
+                    <div className="grid min-w-64 grid-cols-4 gap-2">
+                      {(["discount_rate", "discount_rate2", "discount_rate3", "discount_rate4"] as const).map((field, index) => (
+                        <div key={field} className="space-y-1">
+                          <Label htmlFor={`${l.key}-${field}`} className="text-xs text-muted-foreground">İsk. {index + 1}</Label>
+                          <Input id={`${l.key}-${field}`} type="number" min="0" max="100" step="0.01" aria-label={`İskonto ${index + 1}`} value={l[field]} onChange={update(l.key, field)} />
+                        </div>
+                      ))}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Input
