@@ -243,63 +243,20 @@ function Page() {
         )}
         {!cart.length && <p className="text-sm text-muted-foreground">Sepet boş.</p>}
         {cart.map((x) => (
-          <div key={x.product_id} className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="flex-1 text-sm">{x.name}</span>
-            <Input
-              aria-label={`${x.name} birim fiyat`}
-              title="Birim fiyat (KDV hariç)"
-              className="w-24"
-              type="number"
-              min="0"
-              step="0.01"
-              value={x.unit_price}
-              onChange={(e) => {
-                setCart((c) =>
-                  c.map((y) =>
-                    y.product_id === x.product_id ? { ...y, unit_price: e.target.value === "" ? "" : Number(e.target.value) } : y,
-                  ),
-                );
-                setKey(newOperationKey());
-              }}
-            />
-            <Input
-              aria-label={`${x.name} adet`}
-              className="w-20"
-              type="number"
-              min="0.001"
-              step="0.001"
-              value={x.quantity}
-              onChange={(e) => {
-                setCart((c) =>
-                  c.map((y) =>
-                    y.product_id === x.product_id ? { ...y, quantity: Number(e.target.value) } : y,
-                  ),
-                );
-                setKey(newOperationKey());
-              }}
-            />
-            <select
-              aria-label={`${x.name} KDV`}
-              title="KDV oranı"
-              className="h-9 w-20 rounded-md border border-input bg-background px-1 text-sm"
-              value={String(Number(x.vat_rate))}
-              onChange={(e) => {
-                setCart((c) =>
-                  c.map((y) =>
-                    y.product_id === x.product_id ? { ...y, vat_rate: Number(e.target.value) } : y,
-                  ),
-                );
-                setKey(newOperationKey());
-              }}
-            >
-              {Array.from(new Set([0, 1, 10, 20, Number(x.vat_rate)])).sort((a, b) => a - b).map((r) => (
-                <option key={r} value={String(r)}>%{r}</option>
-              ))}
-            </select>
+          <div key={x.product_id} className="space-y-1.5 rounded-md border p-2">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="break-words text-sm font-medium leading-snug">{x.name}</div>
+              {!!oems.data?.get(x.product_id)?.length && (
+                <div className="truncate text-xs text-muted-foreground" title={oems.data.get(x.product_id)!.join(" · ")}>
+                  OEM: {oems.data.get(x.product_id)!.join(" · ")}
+                </div>
+              )}
+            </div>
             <Button
               variant="ghost"
               size="icon"
+              className="-mr-1 -mt-1 shrink-0"
               title="Sepetten çıkar"
               onClick={() => {
                 setCart((c) => c.filter((y) => y.product_id !== x.product_id));
@@ -308,6 +265,66 @@ function Page() {
             >
               <Trash2 />
             </Button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-0.5">
+              <span className="text-[11px] text-muted-foreground">Fiyat</span>
+              <Input
+                aria-label={`${x.name} birim fiyat`}
+                title="Birim fiyat (KDV hariç)"
+                type="number"
+                min="0"
+                step="0.01"
+                value={x.unit_price}
+                onChange={(e) => {
+                  setCart((c) =>
+                    c.map((y) =>
+                      y.product_id === x.product_id ? { ...y, unit_price: e.target.value === "" ? "" : Number(e.target.value) } : y,
+                    ),
+                  );
+                  setKey(newOperationKey());
+                }}
+              />
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[11px] text-muted-foreground">Adet</span>
+              <Input
+                aria-label={`${x.name} adet`}
+                type="number"
+                min="0.001"
+                step="0.001"
+                value={x.quantity}
+                onChange={(e) => {
+                  setCart((c) =>
+                    c.map((y) =>
+                      y.product_id === x.product_id ? { ...y, quantity: Number(e.target.value) } : y,
+                    ),
+                  );
+                  setKey(newOperationKey());
+                }}
+              />
+            </div>
+            <div className="space-y-0.5">
+              <span className="text-[11px] text-muted-foreground">KDV</span>
+              <select
+                aria-label={`${x.name} KDV`}
+                title="KDV oranı"
+                className="h-9 w-full rounded-md border border-input bg-background px-1 text-sm"
+                value={String(Number(x.vat_rate))}
+                onChange={(e) => {
+                  setCart((c) =>
+                    c.map((y) =>
+                      y.product_id === x.product_id ? { ...y, vat_rate: Number(e.target.value) } : y,
+                    ),
+                  );
+                  setKey(newOperationKey());
+                }}
+              >
+                {Array.from(new Set([0, 1, 10, 20, Number(x.vat_rate)])).sort((a, b) => a - b).map((r) => (
+                  <option key={r} value={String(r)}>%{r}</option>
+                ))}
+              </select>
+            </div>
           </div>
           {(x.list_price != null && Number(x.unit_price) !== x.list_price) || (x.cost != null && Number(x.unit_price) < x.cost) ? (
             <div className="flex flex-wrap items-center gap-2 pl-1 text-xs">
