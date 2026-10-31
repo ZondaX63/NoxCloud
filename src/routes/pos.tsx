@@ -86,6 +86,21 @@ function Page() {
       return data.filter((p) => p.is_active);
     },
   });
+  const cartIdsKey = cart.map((x) => x.product_id).sort().join(",");
+  const oems = useQuery({
+    queryKey: ["pos-oem", cid, cartIdsKey],
+    enabled: cart.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_oem_codes")
+        .select("product_id, code")
+        .in("product_id", cartIdsKey.split(","));
+      if (error) throw error;
+      const m = new Map<string, string[]>();
+      for (const r of data) m.set(r.product_id, [...(m.get(r.product_id) ?? []), r.code]);
+      return m;
+    },
+  });
   const totals = calcTotals(
     cart.map((x) => ({
       quantity: x.quantity,
