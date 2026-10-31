@@ -545,6 +545,9 @@ export type Database = {
           cost_unit_try: number | null
           created_at: string
           discount_rate: number
+          discount_rate2: number
+          discount_rate3: number
+          discount_rate4: number
           document_id: string
           fx_currency: string | null
           fx_rate: number | null
@@ -564,6 +567,9 @@ export type Database = {
           cost_unit_try?: number | null
           created_at?: string
           discount_rate?: number
+          discount_rate2?: number
+          discount_rate3?: number
+          discount_rate4?: number
           document_id: string
           fx_currency?: string | null
           fx_rate?: number | null
@@ -583,6 +589,9 @@ export type Database = {
           cost_unit_try?: number | null
           created_at?: string
           discount_rate?: number
+          discount_rate2?: number
+          discount_rate3?: number
+          discount_rate4?: number
           document_id?: string
           fx_currency?: string | null
           fx_rate?: number | null
