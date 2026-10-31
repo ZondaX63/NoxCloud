@@ -163,7 +163,7 @@ function DocDetail() {
               <td className="p-2 align-top"><div className="font-medium text-foreground">{it.product_name_snapshot}</div><div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div></td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{qty(it.quantity)} {it.product_unit_snapshot}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{money(it.unit_price, d.currency)}</td>
-              <td className="num p-2 text-right align-top">{Number(it.discount_rate) ? `%${Number(it.discount_rate)}` : "—"}</td>
+              <td className="num p-2 text-right align-top">{[it.discount_rate, it.discount_rate2, it.discount_rate3, it.discount_rate4].some(Number) ? [it.discount_rate, it.discount_rate2, it.discount_rate3, it.discount_rate4].map((rate, index) => <div key={index} className="whitespace-nowrap">İsk. {index + 1}: %{Number(rate)}</div>) : "—"}</td>
               <td className="num p-2 text-right align-top">%{Number(it.vat_rate)}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top font-medium">{money(it.total, d.currency)}</td>
             </tr>))}</tbody>

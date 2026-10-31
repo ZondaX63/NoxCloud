@@ -87,7 +87,7 @@ export function docSide(type: string): "sale" | "purchase" {
   return ["purchase_invoice", "purchase_return", "purchase_order"].includes(type) ? "purchase" : "sale";
 }
 
-export type LineInput = { quantity: number; unit_price: number; discount_rate: number; vat_rate: number };
+export type LineInput = { quantity: number; unit_price: number; discount_rate: number; discount_rate2?: number; discount_rate3?: number; discount_rate4?: number; vat_rate: number };
 
 /** Sunucudaki document_create ile aynı yuvarlama: satır bazında 2 hane. */
 export function calcTotals(lines: LineInput[]) {
@@ -95,7 +95,7 @@ export function calcTotals(lines: LineInput[]) {
   let subtotal = 0, discount = 0, vat = 0;
   for (const l of lines) {
     const gross = r2(l.quantity * l.unit_price);
-    const net = r2(gross * (1 - l.discount_rate / 100));
+    const net = r2(gross * (1 - l.discount_rate / 100) * (1 - (l.discount_rate2 ?? 0) / 100) * (1 - (l.discount_rate3 ?? 0) / 100) * (1 - (l.discount_rate4 ?? 0) / 100));
     subtotal += gross; discount += gross - net; vat += r2((net * l.vat_rate) / 100);
   }
   return { subtotal: r2(subtotal), discount: r2(discount), vat: r2(vat), grand: r2(subtotal - discount + vat) };

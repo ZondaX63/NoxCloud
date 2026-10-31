@@ -232,6 +232,13 @@
       "when": 1793283514272,
       "tag": "0032_scale_sort_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793444167925,
+      "tag": "0033_invoice_four_discounts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 # NoxStock Roadmap
+- [x] Faturalarda dört ardışık iskonto: giriş, kayıt, çıktı ve hesaplama doğrulaması
 - [x] Faz 1: Şema/RLS, ürün+OEM, cari, kasa-banka, özet
 - [x] Faz 2: Alış/satış faturası, iadeler, sipariş, teklif; stok + cari entegrasyonu, iptal, yazdırma
 - [x] Faz 3: TCMB kurları (günlük otomatik + elle), dövizli ürün fiyatı, faturaya kur sabitleme
