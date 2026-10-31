@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Tables } from "@/integrations/supabase/types";
-import { DOC_TYPE_LABEL, dateTime, money, qty } from "@/lib/format";
+import { DOC_TYPE_LABEL, calcTotals, dateTime, money, qty } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -25,7 +25,8 @@ export function PartnerItemHistory({ docs, items, from, to }: { docs: Tables<"do
       if ((from && day < from) || (to && day > to)) return [];
       if (s && !`${i.product_name_snapshot ?? ""} ${i.product_sku_snapshot ?? ""}`.toLocaleLowerCase("tr").includes(s)) return [];
       const sign = RETURNS.includes(d.type) ? -1 : 1;
-      const net = Number(i.unit_price) * Number(i.quantity) * (1 - Number(i.discount_rate) / 100);
+      const totals = calcTotals([{ quantity: Number(i.quantity), unit_price: Number(i.unit_price), discount_rate: Number(i.discount_rate), discount_rate2: Number(i.discount_rate2), discount_rate3: Number(i.discount_rate3), discount_rate4: Number(i.discount_rate4), vat_rate: Number(i.vat_rate) }]);
+      const net = totals.subtotal - totals.discount;
       return [{ i, d, sign, net }];
     }).sort((a, b) => b.d.doc_date.localeCompare(a.d.doc_date));
   }, [docs, items, kind, search, from, to]);
@@ -53,7 +54,7 @@ export function PartnerItemHistory({ docs, items, from, to }: { docs: Tables<"do
               <TableCell>{i.product_name_snapshot}<div className="num text-xs text-muted-foreground">{i.product_sku_snapshot}</div></TableCell>
               <TableCell className="num text-right">{qty(sign * Number(i.quantity))} {i.product_unit_snapshot}</TableCell>
               <TableCell className="num text-right">{money(i.unit_price)}</TableCell>
-              <TableCell className="num text-right">%{Number(i.discount_rate)}</TableCell>
+              <TableCell className="num text-right">{[i.discount_rate, i.discount_rate2, i.discount_rate3, i.discount_rate4].map((rate) => `%${Number(rate)}`).join(" / ")}</TableCell>
               <TableCell className="num text-right">{money(sign * net)}</TableCell>
             </TableRow>
           ))}
