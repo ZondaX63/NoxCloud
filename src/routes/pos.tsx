@@ -126,6 +126,7 @@ function Page() {
             {
               product_id: p.id,
               name: p.name,
+              sku: p.sku,
               quantity: 1,
               unit_price: list,
               list_price: list,
@@ -144,7 +145,7 @@ function Page() {
         _partner_id: partner,
         _account_id: (mode === "credit" ? null : account) as unknown as string,
         _description: note,
-        _items: cart.map(({ name, list_price, cost, ...x }) => ({ ...x, unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount) })),
+        _items: cart.map(({ name, sku, list_price, cost, ...x }) => ({ ...x, unit_price: Math.round(Number(x.unit_price) * 100) / 100, discount_rate: Number(discount) })),
         _operation_key: key,
       });
       if (error) throw error;
@@ -158,7 +159,8 @@ function Page() {
       setBusy(false);
     }
   }
-  const canCheckout = !(busy || !cart.length || !partner || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0)));
+  const walkIn = !!partner && partner === defaultPartner;
+  const canCheckout = !(busy || !cart.length || !partner || (mode === "credit" && walkIn) || (mode !== "credit" && !account) || !(Number(discount) >= 0 && Number(discount) <= 100) || cart.some((x) => !(x.quantity > 0) || x.unit_price === "" || !(Number(x.unit_price) >= 0)));
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
     const k = e.key;
@@ -166,7 +168,7 @@ function Page() {
     else if (k === "F2") { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
     else if (k === "F4") { e.preventDefault(); setMode("cash"); setAccount(""); }
     else if (k === "F6") { e.preventDefault(); setMode("bank"); setAccount(""); }
-    else if (k === "F7") { e.preventDefault(); setMode("credit"); setAccount(""); }
+    else if (k === "F7") { e.preventDefault(); if (walkIn) { toast.error("Perakende (ayaklı) müşteriye veresiye satılamaz; kayıtlı bir cari seçin"); return; } setMode("credit"); setAccount(""); }
     else if (k === "F8") { e.preventDefault(); holdCart(); }
     else if (k === "F9" || (k === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); if (canCheckout) checkout(); else toast.error("Satış için sepet, cari ve tahsilat hesabı gerekli"); }
     else if (k === "Delete" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (cart.length && confirm("Sepet temizlensin mi?")) resetSale(); }
@@ -247,11 +249,7 @@ function Page() {
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="break-words text-sm font-medium leading-snug">{x.name}</div>
-              {!!oems.data?.get(x.product_id)?.length && (
-                <div className="truncate text-xs text-muted-foreground" title={oems.data.get(x.product_id)!.join(" · ")}>
-                  OEM: {oems.data.get(x.product_id)!.join(" · ")}
-                </div>
-              )}
+              {x.sku && <div className="num truncate text-xs text-muted-foreground">Stok kodu: {x.sku}</div>}
             </div>
             <Button
               variant="ghost"
@@ -359,7 +357,8 @@ function Page() {
           </SelectContent>
         </Select>
         <div className="flex gap-2"><Button variant="outline" className="flex-1" onClick={() => setQuick(true)}><UserPlus className="mr-2 size-4" />Hızlı müşteri</Button>{partner && <Partner360Button id={partner} label="Müşteri 360°" />}</div>
-        <Tabs value={mode} onValueChange={v => {setMode(v);setAccount("");}}><TabsList className="w-full"><TabsTrigger value="cash">Nakit</TabsTrigger><TabsTrigger value="bank">Banka / Kart</TabsTrigger><TabsTrigger value="credit">Cari</TabsTrigger></TabsList></Tabs>
+        <Tabs value={mode} onValueChange={v => {setMode(v);setAccount("");}}><TabsList className="w-full"><TabsTrigger value="cash">Nakit</TabsTrigger><TabsTrigger value="bank">Banka / Kart</TabsTrigger><TabsTrigger value="credit" disabled={walkIn}>Cari</TabsTrigger></TabsList></Tabs>
+        {walkIn && mode === "credit" && <p className="text-xs text-destructive">Perakende (ayaklı) müşteriye veresiye satılamaz; Nakit/Kart seçin veya kayıtlı cari seçin.</p>}
         {mode !== "credit" && <>
         <Select
           value={account}

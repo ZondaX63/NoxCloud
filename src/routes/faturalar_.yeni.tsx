@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -138,6 +139,7 @@ function NewDocForm() {
     },
   });
 
+  const [quickOpen, setQuickOpen] = useState(false);
   function addProduct(p: Product) {
     const costRate = p.cost_currency === "TRY" ? 1 : rates.data?.[p.cost_currency]?.rate;
     const unit =
@@ -301,11 +303,15 @@ function NewDocForm() {
 
       <div className="rounded-xl border bg-card">
         <div className="relative border-b p-4">
+          <div className="flex gap-2">
           <Input
             placeholder="Ürün ekle: ad, SKU, barkod veya OEM kodu…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <Button type="button" variant="outline" onClick={() => setQuickOpen(true)}>Yeni ürün</Button>
+          </div>
+          {quickOpen && companyId && <QuickProduct companyId={companyId} initialName={q} onClose={() => setQuickOpen(false)} onCreated={(p) => { setQuickOpen(false); addProduct(p); }} />}
           {q.trim() && products.data && (
             <div className="absolute left-4 right-4 top-[60px] z-10 rounded-md border bg-popover shadow-md">
               {products.data.map((p) => (
@@ -481,5 +487,35 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span className="text-muted-foreground">{label}</span>
       <span className="num">{value}</span>
     </div>
+  );
+}
+
+function QuickProduct({ companyId, initialName, onClose, onCreated }: { companyId: string; initialName: string; onClose: () => void; onCreated: (p: Product) => void }) {
+  const [f, setF] = useState({ name: initialName, sku: "", unit: "Adet", vat_rate: "20", purchase_price: "0", sale_price: "0" });
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true);
+    const { data, error } = await supabase.from("products").insert({ company_id: companyId, name: f.name.trim(), sku: f.sku.trim(), unit: f.unit || "Adet", vat_rate: Number(f.vat_rate), purchase_price: Number(f.purchase_price), sale_price: Number(f.sale_price), currency: "TRY", cost_currency: "TRY" }).select("*").single();
+    setBusy(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success("Ürün kaydedildi ve faturaya eklendi");
+    onCreated(data);
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Hızlı ürün kaydı</DialogTitle></DialogHeader>
+        <form onSubmit={save} className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 space-y-1"><Label className="text-xs">Ürün adı *</Label><Input required value={f.name} onChange={set("name")} /></div>
+          <div className="space-y-1"><Label className="text-xs">Stok kodu *</Label><Input required value={f.sku} onChange={set("sku")} /></div>
+          <div className="space-y-1"><Label className="text-xs">Birim</Label><Input value={f.unit} onChange={set("unit")} /></div>
+          <div className="space-y-1"><Label className="text-xs">Alış fiyatı (TL)</Label><Input type="number" min="0" step="0.01" value={f.purchase_price} onChange={set("purchase_price")} /></div>
+          <div className="space-y-1"><Label className="text-xs">Satış fiyatı (TL)</Label><Input type="number" min="0" step="0.01" value={f.sale_price} onChange={set("sale_price")} /></div>
+          <div className="space-y-1"><Label className="text-xs">KDV %</Label><Input type="number" min="0" max="100" value={f.vat_rate} onChange={set("vat_rate")} /></div>
+          <div className="col-span-2 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Vazgeç</Button><Button disabled={busy}>Kaydet ve ekle</Button></div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

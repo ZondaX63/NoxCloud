@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, Plus } from "lucide-react";
@@ -36,13 +36,18 @@ export const Route = createFileRoute("/kasa-banka")({
 
 function AccountsRoute() {
   const [dialog, setDialog] = useState<DialogKind>(null);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); setDialog(e.shiftKey ? "expense" : "income"); } };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
   return (
     <AppShell
       title="Kasa & Banka"
       actions={
         <Can perm="cash.manage">
-          <Button variant="outline" onClick={() => setDialog("income")}><ArrowDownLeft className="mr-1 h-4 w-4" />Para girişi</Button>
-          <Button variant="outline" onClick={() => setDialog("expense")}><ArrowUpRight className="mr-1 h-4 w-4" />Para çıkışı</Button>
+          <Button variant="outline" onClick={() => setDialog("income")}><ArrowDownLeft className="mr-1 h-4 w-4" />Para girişi (F9)</Button>
+          <Button variant="outline" onClick={() => setDialog("expense")}><ArrowUpRight className="mr-1 h-4 w-4" />Para çıkışı (Shift+F9)</Button>
           <Button variant="outline" onClick={() => setDialog("transfer")}><ArrowLeftRight className="mr-1 h-4 w-4" />Virman</Button>
           <Button onClick={() => setDialog("account")}><Plus className="mr-1 h-4 w-4" />Yeni hesap</Button>
         </Can>
