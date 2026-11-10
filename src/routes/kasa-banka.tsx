@@ -167,8 +167,8 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
                   </TableCell>
                   <TableCell className="num text-right text-xs text-muted-foreground">{t.balance_after != null ? money(t.balance_after, t.currency) : ""}</TableCell>
                   <TableCell className="text-right">
-                    {!cancelled && canManage && (
-                      <Button size="icon" variant="ghost" title="İptal et" onClick={() => cancel(t.id)}><Ban className="h-4 w-4" /></Button>
+                    {!cancelled && (
+                      <Can perm="cash.cancel"><Button size="sm" variant="ghost" className="text-destructive" onClick={() => cancel(t.id)}><Ban className="mr-1 h-4 w-4" />İptal et</Button></Can>
                     )}
                   </TableCell>
                 </TableRow>

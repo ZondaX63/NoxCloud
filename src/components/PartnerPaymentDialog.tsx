@@ -67,7 +67,7 @@ export function PartnerPaymentDialog({ partnerId, defaultInflow = true, onClose 
   </DialogContent></Dialog>;
 
   const selected = partners.data?.find((p) => p.id === partner);
-  return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>Cari tahsilat / ödeme</DialogTitle></DialogHeader>
+  return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{inflow ? "Para girişi (tahsilat)" : "Para çıkışı (ödeme)"}</DialogTitle></DialogHeader>
     <form onSubmit={save} className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant={inflow ? "default" : "outline"} onClick={() => setInflow(true)}>Tahsilat (para girişi)</Button>

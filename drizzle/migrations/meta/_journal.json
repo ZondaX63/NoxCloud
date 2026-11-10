@@ -239,6 +239,13 @@
       "when": 1793444167925,
       "tag": "0033_invoice_four_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794316854943,
+      "tag": "0034_cancel_tx_permission",
+      "breakpoints": true
     }
   ]
 }
