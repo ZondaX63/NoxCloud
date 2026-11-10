@@ -1111,6 +1111,9 @@ export type Database = {
       partner_transfers: {
         Row: {
           amount: number
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           company_id: string
           created_at: string
           created_by: string | null
@@ -1118,11 +1121,15 @@ export type Database = {
           from_partner_id: string
           id: string
           operation_key: string
+          status: string
           to_partner_id: string
           transaction_date: string
         }
         Insert: {
           amount: number
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id: string
           created_at?: string
           created_by?: string | null
@@ -1130,11 +1137,15 @@ export type Database = {
           from_partner_id: string
           id?: string
           operation_key: string
+          status?: string
           to_partner_id: string
           transaction_date?: string
         }
         Update: {
           amount?: number
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id?: string
           created_at?: string
           created_by?: string | null
@@ -1142,6 +1153,7 @@ export type Database = {
           from_partner_id?: string
           id?: string
           operation_key?: string
+          status?: string
           to_partner_id?: string
           transaction_date?: string
         }
@@ -2061,6 +2073,10 @@ export type Database = {
           _to_partner_id: string
         }
         Returns: string
+      }
+      partner_transfer_cancel: {
+        Args: { _reason: string; _transfer_id: string }
+        Returns: undefined
       }
       permission_catalog: { Args: never; Returns: string[] }
       platform_company_delete: {
