@@ -17,6 +17,7 @@ import { Route as CekSenetRouteImport } from './routes/cek-senet'
 import { Route as DepolarRouteImport } from './routes/depolar'
 import { Route as EtiketlerRouteImport } from './routes/etiketler'
 import { Route as FaturalarRouteImport } from './routes/faturalar'
+import { Route as HesabimRouteImport } from './routes/hesabim'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
 import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
@@ -74,6 +75,11 @@ const EtiketlerRoute = EtiketlerRouteImport.update({
 const FaturalarRoute = FaturalarRouteImport.update({
   id: '/faturalar',
   path: '/faturalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HesabimRoute = HesabimRouteImport.update({
+  id: '/hesabim',
+  path: '/hesabim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IrsaliyelerRoute = IrsaliyelerRouteImport.update({
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
+  '/hesabim': typeof HesabimRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
+  '/hesabim': typeof HesabimRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/depolar': typeof DepolarRoute
   '/etiketler': typeof EtiketlerRoute
   '/faturalar': typeof FaturalarRoute
+  '/hesabim': typeof HesabimRoute
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/depolar'
     | '/etiketler'
     | '/faturalar'
+    | '/hesabim'
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/depolar'
     | '/etiketler'
     | '/faturalar'
+    | '/hesabim'
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/depolar'
     | '/etiketler'
     | '/faturalar'
+    | '/hesabim'
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
@@ -348,6 +360,7 @@ export interface RootRouteChildren {
   DepolarRoute: typeof DepolarRoute
   EtiketlerRoute: typeof EtiketlerRoute
   FaturalarRoute: typeof FaturalarRoute
+  HesabimRoute: typeof HesabimRoute
   IrsaliyelerRoute: typeof IrsaliyelerRoute
   KasaBankaRoute: typeof KasaBankaRoute
   KullanicilarRoute: typeof KullanicilarRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/faturalar'
       fullPath: '/faturalar'
       preLoaderRoute: typeof FaturalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hesabim': {
+      id: '/hesabim'
+      path: '/hesabim'
+      fullPath: '/hesabim'
+      preLoaderRoute: typeof HesabimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/irsaliyeler': {
@@ -564,6 +584,7 @@ const rootRouteChildren: RootRouteChildren = {
   DepolarRoute: DepolarRoute,
   EtiketlerRoute: EtiketlerRoute,
   FaturalarRoute: FaturalarRoute,
+  HesabimRoute: HesabimRoute,
   IrsaliyelerRoute: IrsaliyelerRoute,
   KasaBankaRoute: KasaBankaRoute,
   KullanicilarRoute: KullanicilarRoute,

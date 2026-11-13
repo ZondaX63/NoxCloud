@@ -1,11 +1,12 @@
 /** Nox Cloud uygulama ailesi: her sayfa tek bir uygulamaya aittir (veri sahipliği sınırları). */
-export type AppId = "cloud" | "stock" | "sales" | "finance";
+export type AppId = "cloud" | "stock" | "sales" | "finance" | "people";
 
 export const APPS: { id: AppId; name: string; tagline: string; home: string; paths: string[] }[] = [
-  { id: "cloud", name: "Nox Cloud", tagline: "Platform & yönetim", home: "/", paths: ["/", "/kullanicilar", "/personel", "/ayarlar"] },
+  { id: "cloud", name: "Nox Cloud", tagline: "Platform & yönetim", home: "/", paths: ["/", "/kullanicilar", "/ayarlar"] },
   { id: "stock", name: "NoxStock", tagline: "Stok & depo", home: "/urunler", paths: ["/urunler", "/stok-hareketleri", "/sayim", "/depolar", "/etiketler", "/satin-alma-onerisi"] },
   { id: "sales", name: "NoxSales", tagline: "Satış & POS", home: "/pos", paths: ["/pos", "/faturalar", "/irsaliyeler"] },
   { id: "finance", name: "NoxFinance", tagline: "Cari & finans", home: "/cariler", paths: ["/cariler", "/kasa-banka", "/tahsilatlar", "/cek-senet", "/vade-takibi", "/raporlar"] },
+  { id: "people", name: "NoxPeople", tagline: "Personel & maaş", home: "/hesabim", paths: ["/personel", "/hesabim"] },
 ];
 
 export function appForPath(path: string): AppId {
@@ -16,7 +17,7 @@ export function appForPath(path: string): AppId {
 }
 
 /** Lisanslanabilir uygulamalar (Nox Cloud her zaman açık). */
-export type LicensedApp = Exclude<AppId, "cloud">;
+export type LicensedApp = Exclude<AppId, "cloud" | "people">;
 export const LICENSED_APPS: LicensedApp[] = ["stock", "sales", "finance"];
 
 /** Lisans modülleri, ait oldukları uygulamaya göre gruplu. */
@@ -38,5 +39,5 @@ export const PLAN_TEMPLATES: { id: string; name: string; apps: LicensedApp[]; mo
 
 /** Uygulama lisanslı mı? (lisans bilinmiyorsa açık say). */
 export function appLicensed(app: AppId, apps: string[] | null | undefined) {
-  return app === "cloud" || !apps || apps.includes(app);
+  return app === "cloud" || app === "people" || !apps || apps.includes(app);
 }

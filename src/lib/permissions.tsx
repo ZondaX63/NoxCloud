@@ -13,7 +13,7 @@ export const PERMISSION_GROUPS: { label: string; items: { key: string; label: st
   { label: "Kasa & banka", items: [{ key: "cash.view", label: "Görüntüle", op: "view" }, { key: "cash.manage", label: "Giriş / çıkış / virman", op: "create" }, { key: "cash.cancel", label: "Hareket iptal et", op: "delete" }] },
   { label: "Çek & senet", items: [{ key: "instruments.view", label: "Görüntüle", op: "view" }, { key: "instruments.manage", label: "Ekle / yönet", op: "edit" }] },
   { label: "Stok sayımı & depolar", items: [{ key: "counts.view", label: "Görüntüle", op: "view" }, { key: "counts.post", label: "Sayım onayla / transfer", op: "create" }] },
-  { label: "Personel", items: [{ key: "staff.view", label: "Görüntüle", op: "view" }, { key: "staff.manage", label: "Ekle / düzenle / sil", op: "edit" }] },
+  { label: "Personel", items: [{ key: "staff.view", label: "Görüntüle", op: "view" }, { key: "staff.manage", label: "Ekle / düzenle / sil", op: "edit" }, { key: "staff.salary.view", label: "Maaş & IBAN görüntüle", op: "action" }, { key: "staff.salary.pay", label: "Maaş / avans öde (kasa yetkisi de gerekir)", op: "action" }] },
   { label: "Kâr & zarar", items: [{ key: "reports.view", label: "Raporu görüntüle", op: "view" }] },
   { label: "Yönetim", items: [{ key: "members.view", label: "Kullanıcıları görüntüle", op: "view" }] },
 ];

@@ -74,7 +74,8 @@ const NAV = [
   { to: "/depolar", label: "Depolar & Transfer", icon: Warehouse },
   { to: "/etiketler", label: "Barkod & Raf Etiketi", icon: ScanBarcode },
   { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
-  { to: "/personel", label: "Personel", icon: UserRound },
+  { to: "/hesabim", label: "Hesabım", icon: UserRound },
+  { to: "/personel", label: "Personel Yönetimi", icon: Users },
   { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
 ] as const;
 const GROUPS = APPS.map((a) => ({ id: a.id, label: a.name, paths: a.paths }));

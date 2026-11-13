@@ -253,6 +253,13 @@
       "when": 1794319983356,
       "tag": "0035_partner_transfer_cancel",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794582179303,
+      "tag": "0036_noxpeople",
+      "breakpoints": true
     }
   ]
 }

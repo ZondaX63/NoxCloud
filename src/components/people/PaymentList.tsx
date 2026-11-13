@@ -1,0 +1,16 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { money } from "@/lib/format";
+import { PAY_KINDS, type PayKind } from "@/lib/people";
+import type { Tables } from "@/integrations/supabase/types";
+
+export function PaymentList({ rows }: { rows: Tables<"employee_payments">[] }) {
+  if (!rows.length) return <p className="text-sm text-muted-foreground">Henüz ödeme kaydı yok.</p>;
+  const total = rows.filter((r) => r.status === "active").reduce((s, r) => s + Number(r.amount), 0);
+  return <div className="space-y-2"><Table><TableHeader><TableRow><TableHead>Tarih</TableHead><TableHead>Tür</TableHead><TableHead>Açıklama</TableHead><TableHead className="text-right">Tutar</TableHead></TableRow></TableHeader>
+    <TableBody>{rows.map((r) => <TableRow key={r.id} className={r.status === "cancelled" ? "text-muted-foreground line-through" : ""}>
+      <TableCell>{new Date(r.payment_date).toLocaleDateString("tr-TR")}</TableCell>
+      <TableCell>{PAY_KINDS[r.kind as PayKind] ?? r.kind}{r.status === "cancelled" && " (iptal)"}</TableCell>
+      <TableCell>{r.description}</TableCell>
+      <TableCell className="text-right font-mono tabular-nums">{money(r.amount)}</TableCell></TableRow>)}</TableBody></Table>
+    <p className="text-right text-sm">Toplam ödenen: <span className="font-mono font-semibold tabular-nums">{money(total)}</span></p></div>;
+}

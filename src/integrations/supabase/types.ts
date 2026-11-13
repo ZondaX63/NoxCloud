@@ -753,11 +753,121 @@ export type Database = {
           },
         ]
       }
+      employee_payments: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          employee_id: string
+          id: string
+          kind: string
+          operation_key: string
+          payment_date: string
+          status: string
+          transaction_id: string
+        }
+        Insert: {
+          amount: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id: string
+          id?: string
+          kind: string
+          operation_key: string
+          payment_date?: string
+          status?: string
+          transaction_id: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string
+          id?: string
+          kind?: string
+          operation_key?: string
+          payment_date?: string
+          status?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_payments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_payments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_payments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "account_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_private: {
+        Row: {
+          company_id: string
+          employee_id: string
+          iban: string | null
+          national_id: string | null
+          salary: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          employee_id: string
+          iban?: string | null
+          national_id?: string | null
+          salary?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          employee_id?: string
+          iban?: string | null
+          national_id?: string | null
+          salary?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_private_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_private_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           company_id: string
           created_at: string
           email: string | null
+          hire_date: string | null
           id: string
           is_active: boolean
           name: string
@@ -769,6 +879,7 @@ export type Database = {
           company_id: string
           created_at?: string
           email?: string | null
+          hire_date?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -780,6 +891,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           email?: string | null
+          hire_date?: string | null
           id?: string
           is_active?: boolean
           name?: string
@@ -1965,6 +2077,18 @@ export type Database = {
           _lines: Json
           _operation_key: string
           _source_id: string
+        }
+        Returns: string
+      }
+      employee_pay: {
+        Args: {
+          _account_id: string
+          _amount: number
+          _date: string
+          _description: string
+          _employee_id: string
+          _kind: string
+          _operation_key: string
         }
         Returns: string
       }

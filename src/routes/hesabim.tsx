@@ -1,0 +1,36 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell } from "@/components/AppShell";
+import { useCompanyId } from "@/lib/company";
+import { useAuth } from "@/lib/auth";
+import { financeHead } from "@/lib/finance";
+import { money } from "@/lib/format";
+import { employeePayments } from "@/lib/people";
+import { PaymentList } from "@/components/people/PaymentList";
+
+export const Route = createFileRoute("/hesabim")({
+  head: () => financeHead("Hesabım", "Kendi personel bilgileriniz, maaş ve avans geçmişiniz."),
+  component: () => <AppShell title="Hesabım"><Page /></AppShell>,
+});
+
+function Page() {
+  const cid = useCompanyId(); const { user } = useAuth();
+  const me = useQuery({ queryKey: ["my-employee", cid, user?.id], enabled: !!user, queryFn: async () => {
+    const { data, error } = await supabase.from("employees").select("*").eq("company_id", cid).eq("user_id", user!.id).maybeSingle();
+    if (error) throw error; return data;
+  } });
+  const emp = me.data;
+  const priv = useQuery({ queryKey: ["my-employee-private", emp?.id], enabled: !!emp, queryFn: async () => {
+    const { data } = await supabase.from("employee_private").select("*").eq("employee_id", emp!.id).maybeSingle(); return data;
+  } });
+  const pays = useQuery({ queryKey: ["employee-payments", cid, emp?.id], enabled: !!emp, queryFn: () => employeePayments(cid, emp!.id) });
+  if (me.isLoading) return null;
+  if (!emp) return <p className="text-muted-foreground">Hesabınıza bağlı bir personel kartı yok. Yöneticinizden personel kaydınızı giriş hesabınıza bağlamasını isteyin.</p>;
+  const info: [string, string | null | undefined][] = [["Ad soyad", emp.name], ["Görev", emp.title], ["Telefon", emp.phone], ["E-posta", emp.email],
+    ["İşe giriş", emp.hire_date ? new Date(emp.hire_date).toLocaleDateString("tr-TR") : null], ["Net maaş", priv.data ? money(priv.data.salary) : null], ["IBAN", priv.data?.iban]];
+  return <div className="space-y-6">
+    <div className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">{info.map(([k, v]) => <div key={k}><div className="text-xs text-muted-foreground">{k}</div><div className="font-medium">{v || "—"}</div></div>)}</div>
+    <div><h2 className="mb-2 font-semibold">Maaş, avans ve prim ödemelerim</h2><PaymentList rows={pays.data ?? []} /></div>
+  </div>;
+}
