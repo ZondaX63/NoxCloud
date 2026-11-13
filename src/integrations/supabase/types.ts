@@ -2080,6 +2080,10 @@ export type Database = {
         }
         Returns: string
       }
+      employee_link_user: {
+        Args: { _employee_id: string; _user_id: string }
+        Returns: undefined
+      }
       employee_pay: {
         Args: {
           _account_id: string

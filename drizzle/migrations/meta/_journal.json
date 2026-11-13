@@ -260,6 +260,13 @@
       "when": 1794582179303,
       "tag": "0036_noxpeople",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794582433774,
+      "tag": "0037_employee_link_user",
+      "breakpoints": true
     }
   ]
 }
