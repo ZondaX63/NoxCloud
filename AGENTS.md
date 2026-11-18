@@ -36,5 +36,5 @@
 - Query cache keeps staleTime 0 (instant cached render + background refetch) with intent preloading; long lists paginate client-side via ListPagination/usePagination (10/25/50/100). Why: fast navigation without ever hiding fresh balances or stock.
 - Growing tenant lists (partners, documents, stock movements) page and sort on the server via range()+count and useServerPage/SortHead, backed by (company_id, sort column) indexes; small or FX-priced lists (products catalog) sort client-side with sortRows. New list screens must not drain whole tables or use fixed limits. Why: hundreds of tenants with thousands of rows each.
 - Self-hosting (Dockerfile, docker-compose.prod.yml, deploy/) builds with NITRO_PRESET=node-server; see deploy/AGENTS.md. Why: plain Node server without changing Lovable publishing.
-- NoxPeople: pay data in employee_private (salary perm or own row); payments only via employee_pay posting a cash expense. Why: staff never touch ledgers or see others' pay.
+- NoxPeople pay data lives in employee_private; payments only via employee_pay. Why: staff never touch ledgers.
 - Cards delete only via partner_delete/product_delete RPCs (used → archive); ledger "edit" = audited cancel + re-entry. Why: audit trail and balances.
