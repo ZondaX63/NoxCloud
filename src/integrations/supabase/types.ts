@@ -1172,6 +1172,9 @@ export type Database = {
       partner_openings: {
         Row: {
           amount: number
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           company_id: string
           created_at: string
           created_by: string | null
@@ -1179,10 +1182,14 @@ export type Database = {
           id: string
           operation_key: string
           partner_id: string
+          status: string
           transaction_date: string
         }
         Insert: {
           amount: number
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id: string
           created_at?: string
           created_by?: string | null
@@ -1190,10 +1197,14 @@ export type Database = {
           id?: string
           operation_key: string
           partner_id: string
+          status?: string
           transaction_date?: string
         }
         Update: {
           amount?: number
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           company_id?: string
           created_at?: string
           created_by?: string | null
@@ -1201,6 +1212,7 @@ export type Database = {
           id?: string
           operation_key?: string
           partner_id?: string
+          status?: string
           transaction_date?: string
         }
         Relationships: [
@@ -2168,6 +2180,11 @@ export type Database = {
         }
         Returns: string
       }
+      partner_delete: { Args: { _partner_id: string }; Returns: string }
+      partner_opening_cancel: {
+        Args: { _opening_id: string; _reason: string }
+        Returns: undefined
+      }
       partner_opening_post: {
         Args: {
           _amount: number
@@ -2296,6 +2313,7 @@ export type Database = {
         }
         Returns: string
       }
+      product_delete: { Args: { _product_id: string }; Returns: string }
       profit_report: {
         Args: { _company_id: string; _from: string; _to: string }
         Returns: Json

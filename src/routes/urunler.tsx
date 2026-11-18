@@ -5,7 +5,8 @@ import { useState, useEffect, useMemo, useDeferredValue } from "react";
 import { ListPagination, usePagination } from "@/components/ListPagination";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, ArrowUpDown, Tags } from "lucide-react";
+import { Plus, Search, Pencil, ArrowUpDown, Tags, Trash2 } from "lucide-react";
+import { safeDelete } from "@/lib/safe-delete";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -95,6 +96,7 @@ function ProductsPage({
   setEditing: (p: Product | "new" | null) => void;
 }) {
   const companyId = useCompanyId();
+  const qcDel = useQueryClient();
   const initialQ = Route.useSearch().q ?? "";
   const [q, setQ] = useState(initialQ);
   useEffect(() => setQ(initialQ), [initialQ]);
@@ -430,6 +432,9 @@ function ProductsPage({
                       onClick={() => setEditing(p)}
                     >
                       <Pencil className="size-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="text-destructive" aria-label={`${p.name} sil`} onClick={async () => { if (await safeDelete("product", p.id, p.name)) qcDel.invalidateQueries(); }}>
+                      <Trash2 className="size-4" />
                     </Button>
                   </TableCell>
                 </TableRow>

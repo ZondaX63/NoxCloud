@@ -1859,6 +1859,169 @@ END $$;
 REVOKE EXECUTE ON FUNCTION public.partner_transfer_cancel(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.partner_transfer_cancel(uuid,text) TO authenticated;
 
+-- ===== 0036_noxpeople.sql =====
+CREATE OR REPLACE FUNCTION public.permission_catalog() RETURNS text[] LANGUAGE sql IMMUTABLE AS $f$
+  SELECT ARRAY['pos.sell','documents.view','documents.create','documents.cancel','payments.view','payments.manage','cash.view','cash.manage','cash.cancel','instruments.view','instruments.manage','reports.view','staff.view','staff.manage','staff.salary.view','staff.salary.pay','counts.view','counts.post','products.view','products.edit','partners.view','partners.edit','partners.opening','partners.transfer','members.view','settings.manage']
+$f$;
+
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS hire_date date;
+DROP POLICY IF EXISTS staff_read ON public.employees;
+CREATE POLICY staff_read ON public.employees FOR SELECT TO authenticated USING (
+  public.has_company_permission(company_id,'staff.view') OR public.has_company_permission(company_id,'staff.manage') OR user_id = auth.uid());
+
+CREATE TABLE public.employee_private (
+  employee_id uuid PRIMARY KEY REFERENCES public.employees(id) ON DELETE CASCADE,
+  company_id uuid NOT NULL REFERENCES public.companies(id),
+  salary numeric NOT NULL DEFAULT 0 CHECK (salary >= 0),
+  iban text, national_id text,
+  updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE ON public.employee_private TO authenticated;
+GRANT ALL ON public.employee_private TO service_role;
+ALTER TABLE public.employee_private ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ep_read ON public.employee_private FOR SELECT TO authenticated USING (
+  public.has_company_permission(company_id,'staff.salary.view')
+  OR EXISTS (SELECT 1 FROM public.employees e WHERE e.id = employee_id AND e.user_id = auth.uid()));
+CREATE POLICY ep_insert ON public.employee_private FOR INSERT TO authenticated WITH CHECK (
+  public.has_company_permission(company_id,'staff.manage') AND public.has_company_permission(company_id,'staff.salary.view')
+  AND EXISTS (SELECT 1 FROM public.employees e WHERE e.id = employee_id AND e.company_id = employee_private.company_id));
+CREATE POLICY ep_update ON public.employee_private FOR UPDATE TO authenticated
+  USING (public.has_company_permission(company_id,'staff.manage') AND public.has_company_permission(company_id,'staff.salary.view'))
+  WITH CHECK (public.has_company_permission(company_id,'staff.manage') AND public.has_company_permission(company_id,'staff.salary.view')
+  AND EXISTS (SELECT 1 FROM public.employees e WHERE e.id = employee_id AND e.company_id = employee_private.company_id));
+
+CREATE TABLE public.employee_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES public.companies(id),
+  employee_id uuid NOT NULL REFERENCES public.employees(id),
+  transaction_id uuid NOT NULL REFERENCES public.account_transactions(id),
+  kind text NOT NULL CHECK (kind IN ('salary','advance','bonus')),
+  amount numeric NOT NULL CHECK (amount > 0),
+  payment_date timestamptz NOT NULL DEFAULT now(),
+  description text,
+  status text NOT NULL DEFAULT 'active',
+  operation_key text NOT NULL,
+  created_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (company_id, operation_key));
+CREATE INDEX employee_payments_emp_idx ON public.employee_payments(company_id, employee_id, payment_date DESC);
+GRANT SELECT ON public.employee_payments TO authenticated;
+GRANT ALL ON public.employee_payments TO service_role;
+ALTER TABLE public.employee_payments ENABLE ROW LEVEL SECURITY;
+CREATE POLICY epay_read ON public.employee_payments FOR SELECT TO authenticated USING (
+  public.has_company_permission(company_id,'staff.salary.view')
+  OR EXISTS (SELECT 1 FROM public.employees e WHERE e.id = employee_id AND e.user_id = auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.employee_pay(_employee_id uuid, _account_id uuid, _kind text, _amount numeric, _date timestamptz, _description text, _operation_key text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
+DECLARE _e public.employees; _existing uuid; _tx uuid; _id uuid; _label text;
+BEGIN
+  SELECT * INTO _e FROM public.employees WHERE id = _employee_id;
+  IF NOT FOUND OR NOT public.is_company_member(_e.company_id) THEN RAISE EXCEPTION 'Personel bulunamadı'; END IF;
+  IF NOT public.has_company_permission(_e.company_id,'staff.salary.pay') THEN RAISE EXCEPTION 'Bu işlem için yetkiniz yok'; END IF;
+  IF _e.user_id = auth.uid() THEN RAISE EXCEPTION 'Kendinize ödeme kaydı giremezsiniz'; END IF;
+  IF _kind NOT IN ('salary','advance','bonus') THEN RAISE EXCEPTION 'Geçersiz ödeme türü'; END IF;
+  SELECT id INTO _existing FROM public.employee_payments WHERE company_id = _e.company_id AND operation_key = _operation_key;
+  IF _existing IS NOT NULL THEN RETURN _existing; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.accounts WHERE id = _account_id AND company_id = _e.company_id) THEN RAISE EXCEPTION 'Hesap bulunamadı'; END IF;
+  _label := CASE _kind WHEN 'salary' THEN 'Maaş' WHEN 'advance' THEN 'Avans' ELSE 'Prim' END;
+  _tx := public.account_post(_account_id, 'expense', _amount, _e.name || ' - ' || _label || coalesce(' · ' || nullif(_description,''), ''), _operation_key, coalesce(_date, now()), NULL);
+  INSERT INTO public.employee_payments(company_id, employee_id, transaction_id, kind, amount, payment_date, description, operation_key, created_by)
+  VALUES (_e.company_id, _employee_id, _tx, _kind, _amount, coalesce(_date, now()), _description, _operation_key, auth.uid()) RETURNING id INTO _id;
+  RETURN _id;
+END $f$;
+REVOKE ALL ON FUNCTION public.employee_pay(uuid,uuid,text,numeric,timestamptz,text,text) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.employee_pay(uuid,uuid,text,numeric,timestamptz,text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.employee_payment_sync() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
+BEGIN
+  IF NEW.status = 'cancelled' AND OLD.status <> 'cancelled' THEN
+    UPDATE public.employee_payments SET status = 'cancelled' WHERE transaction_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER employee_payment_sync AFTER UPDATE OF status ON public.account_transactions FOR EACH ROW EXECUTE FUNCTION public.employee_payment_sync();
+
+-- ===== 0037_employee_link_user.sql =====
+CREATE OR REPLACE FUNCTION public.employee_link_user(_employee_id uuid, _user_id uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
+DECLARE _e public.employees;
+BEGIN
+  SELECT * INTO _e FROM public.employees WHERE id = _employee_id;
+  IF NOT FOUND OR NOT public.has_company_permission(_e.company_id,'staff.manage') THEN RAISE EXCEPTION 'Bu işlem için yetkiniz yok'; END IF;
+  IF _user_id IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM public.company_members WHERE company_id = _e.company_id AND user_id = _user_id AND NOT is_platform_guest) THEN RAISE EXCEPTION 'Kullanıcı bu şirkette değil'; END IF;
+    IF EXISTS (SELECT 1 FROM public.employees WHERE company_id = _e.company_id AND user_id = _user_id AND id <> _employee_id) THEN RAISE EXCEPTION 'Bu kullanıcı başka bir personel kartına bağlı'; END IF;
+  END IF;
+  UPDATE public.employees SET user_id = _user_id WHERE id = _employee_id;
+END $f$;
+REVOKE ALL ON FUNCTION public.employee_link_user(uuid,uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.employee_link_user(uuid,uuid) TO authenticated;
+
+-- ===== 0038_safe_delete_archive.sql =====
+ALTER TABLE public.partner_openings ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active', ADD COLUMN IF NOT EXISTS cancelled_at timestamptz, ADD COLUMN IF NOT EXISTS cancelled_by uuid, ADD COLUMN IF NOT EXISTS cancellation_reason text;
+
+CREATE OR REPLACE FUNCTION public.partner_opening_cancel(_opening_id uuid, _reason text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE o public.partner_openings;
+BEGIN
+  SELECT * INTO o FROM public.partner_openings WHERE id=_opening_id FOR UPDATE;
+  IF o.id IS NULL OR NOT public.has_company_permission(o.company_id,'partners.opening') THEN RAISE EXCEPTION 'Kayıt bulunamadı veya yetkiniz yok'; END IF;
+  IF o.status='cancelled' THEN RETURN; END IF;
+  PERFORM 1 FROM public.business_partners WHERE id=o.partner_id FOR UPDATE;
+  UPDATE public.business_partners SET balance=balance-o.amount WHERE id=o.partner_id;
+  UPDATE public.partner_openings SET status='cancelled',cancelled_at=now(),cancelled_by=auth.uid(),cancellation_reason=_reason WHERE id=o.id;
+  INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(o.company_id,auth.uid(),'partner_opening',o.id,'cancel',jsonb_build_object('amount',o.amount,'reason',_reason));
+END $$;
+
+-- Cari silme: hareketsizse kalıcı silinir, hareketliyse arşivlenir (geçmiş korunur). Bakiye sıfır olmalı.
+CREATE OR REPLACE FUNCTION public.partner_delete(_partner_id uuid) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE p public.business_partners; used boolean;
+BEGIN
+  SELECT * INTO p FROM public.business_partners WHERE id=_partner_id FOR UPDATE;
+  IF p.id IS NULL OR NOT public.has_company_role(p.company_id,ARRAY['owner','admin']::public.company_role[]) THEN RAISE EXCEPTION 'Cari bulunamadı veya yetkiniz yok'; END IF;
+  IF p.balance<>0 THEN RAISE EXCEPTION 'Bakiyesi sıfır olmayan cari silinemez (bakiye: %). Önce hesabı kapatın.', p.balance; END IF;
+  used := EXISTS(SELECT 1 FROM public.documents WHERE business_partner_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.account_transactions WHERE business_partner_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.partner_openings WHERE partner_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.partner_transfers WHERE from_partner_id=p.id OR to_partner_id=p.id);
+  IF used THEN
+    UPDATE public.business_partners SET is_active=false WHERE id=p.id;
+    INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(p.company_id,auth.uid(),'business_partner',p.id,'archive',jsonb_build_object('name',p.name));
+    RETURN 'archived';
+  END IF;
+  DELETE FROM public.partner_notes WHERE partner_id=p.id;
+  DELETE FROM public.product_suppliers WHERE business_partner_id=p.id;
+  DELETE FROM public.business_partners WHERE id=p.id;
+  INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(p.company_id,auth.uid(),'business_partner',p.id,'delete',jsonb_build_object('name',p.name));
+  RETURN 'deleted';
+END $$;
+
+-- Ürün silme: hareketsizse kalıcı silinir, hareketliyse arşivlenir. Stok sıfır olmalı.
+CREATE OR REPLACE FUNCTION public.product_delete(_product_id uuid) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE p public.products; used boolean;
+BEGIN
+  SELECT * INTO p FROM public.products WHERE id=_product_id FOR UPDATE;
+  IF p.id IS NULL OR NOT public.has_company_role(p.company_id,ARRAY['owner','admin']::public.company_role[]) THEN RAISE EXCEPTION 'Ürün bulunamadı veya yetkiniz yok'; END IF;
+  IF p.quantity<>0 THEN RAISE EXCEPTION 'Stoğu sıfır olmayan ürün silinemez (stok: %). Önce stok düzeltmesi yapın.', p.quantity; END IF;
+  used := EXISTS(SELECT 1 FROM public.document_items WHERE product_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.stock_movements WHERE product_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.inventory_count_items WHERE product_id=p.id)
+       OR EXISTS(SELECT 1 FROM public.warehouse_transfers WHERE product_id=p.id);
+  IF used THEN
+    UPDATE public.products SET is_active=false WHERE id=p.id;
+    INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(p.company_id,auth.uid(),'product',p.id,'archive',jsonb_build_object('sku',p.sku,'name',p.name));
+    RETURN 'archived';
+  END IF;
+  DELETE FROM public.warehouse_stock WHERE product_id=p.id;
+  DELETE FROM public.products WHERE id=p.id;
+  INSERT INTO public.audit_events(company_id,actor_id,entity,entity_id,action,details) VALUES(p.company_id,auth.uid(),'product',p.id,'delete',jsonb_build_object('sku',p.sku,'name',p.name));
+  RETURN 'deleted';
+END $$;
+
+REVOKE DELETE ON public.products FROM authenticated;
+REVOKE DELETE ON public.business_partners FROM authenticated;
+REVOKE ALL ON FUNCTION public.partner_opening_cancel(uuid,text), public.partner_delete(uuid), public.product_delete(uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.partner_opening_cancel(uuid,text), public.partner_delete(uuid), public.product_delete(uuid) TO authenticated;
+
 -- ===== production bootstrap =====
 INSERT INTO storage.buckets(id, name, public) VALUES ('product-images','product-images',false) ON CONFLICT (id) DO NOTHING;
 COMMIT;

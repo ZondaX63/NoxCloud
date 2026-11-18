@@ -6,7 +6,7 @@ import { pagerProps, serverPageQuery, useServerPage } from "@/lib/server-page";
 import { Partner360Button } from "@/components/partners/Partner360Drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Search } from "lucide-react";
+import { Plus, Pencil, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { safeDelete } from "@/lib/safe-delete";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -71,6 +72,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
     },
   });
   const list = { data: query.data?.rows };
+  const qc = useQueryClient();
 
   return (
     <div className="space-y-4">
@@ -111,7 +113,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
                     <Link to="/cariler/$id" params={{id:p.id}} className="font-medium hover:underline">{p.name}</Link>
                     <div className="text-xs text-muted-foreground">{[p.phone, p.email].filter(Boolean).join(" · ")}</div>
                   </TableCell>
-                  <TableCell><Badge variant="secondary">{PARTNER_TYPE_LABEL[p.type]}</Badge></TableCell>
+                  <TableCell><Badge variant="secondary">{PARTNER_TYPE_LABEL[p.type]}</Badge>{!p.is_active && <Badge variant="outline" className="ml-1">Arşiv</Badge>}</TableCell>
                   <TableCell className="text-xs">{p.tax_number}<div className="text-muted-foreground">{p.tax_office}</div></TableCell>
                   <TableCell className="num text-right">{Number(p.credit_limit) ? money(p.credit_limit, p.currency) : "-"}</TableCell>
                   <TableCell className="num text-right text-xs">{discounts.length ? discounts.map((d) => `%${d}`).join(" + ") : "-"}</TableCell>
@@ -119,7 +121,7 @@ function PartnersPage({ editing, setEditing }: { editing: Partner | "new" | null
                     <div className={`num ${bal > 0 ? "text-success" : bal < 0 ? "text-destructive" : ""}`}>{money(Math.abs(bal), p.currency)}</div>
                     <div className="text-xs text-muted-foreground">{bal > 0 ? "Alacak" : bal < 0 ? "Borç" : ""}{over && <span className="ml-1 text-destructive">· limit aşıldı</span>}</div>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right"><Partner360Button id={p.id} /><Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></Button></TableCell>
+                  <TableCell className="whitespace-nowrap text-right"><Partner360Button id={p.id} /><Button size="icon" variant="ghost" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="ghost" aria-label="Cariyi sil" className="text-destructive" onClick={async () => { if (await safeDelete("partner", p.id, p.name)) qc.invalidateQueries(); }}><Trash2 className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               );
             })}
