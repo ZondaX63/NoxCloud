@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { ListPagination } from "@/components/ListPagination";
+import { pagerProps, serverPageQuery, useServerPage } from "@/lib/server-page";
 import { Can } from "@/lib/permissions";
 import { useCompany, useCompanyId } from "@/lib/company";
 import { ACCOUNT_TYPE_LABEL, TX_INFLOW, TX_TYPE_LABEL, dateTime, errMsg, money, newOperationKey } from "@/lib/format";
@@ -82,21 +84,50 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
     },
   });
 
+  const [txType, setTxType] = useState("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const pager = useServerPage([filter, txType, from, to], 25);
+  const applyFilters = <Q extends { eq: any; gte: any; lt: any; in: any }>(q: Q): Q => {
+    if (filter !== "all") q = q.eq("account_id", filter);
+    if (txType === "in") q = q.in("type", ["income", "collection"]);
+    else if (txType === "out") q = q.in("type", ["expense", "payment"]);
+    else if (txType === "transfer") q = q.in("type", ["transfer_in", "transfer_out"]);
+    else if (txType !== "all") q = q.eq("type", txType);
+    if (from) q = q.gte("transaction_date", from);
+    if (to) q = q.lt("transaction_date", new Date(new Date(to).getTime() + 86400000).toISOString().slice(0, 10));
+    return q;
+  };
   const txs = useQuery({
-    queryKey: ["account-tx", companyId, filter],
+    queryKey: ["account-tx", companyId, filter, txType, from, to, pager.page, pager.size],
+    ...serverPageQuery,
     queryFn: async () => {
-      let q = supabase
+      const q = applyFilters(supabase
         .from("account_transactions")
-        .select("*, accounts!account_transactions_account_id_fkey(name), related:accounts!account_transactions_related_account_id_fkey(name)")
+        .select("*, accounts!account_transactions_account_id_fkey(name), related:accounts!account_transactions_related_account_id_fkey(name)", { count: "exact" })
         .eq("company_id", companyId)
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (filter !== "all") q = q.eq("account_id", filter);
-      const { data, error } = await q;
+        .order("transaction_date", { ascending: false })
+        .order("id")
+        .range(pager.from, pager.to));
+      const { data, error, count } = await q;
       if (error) throw error;
-      return data;
+      return { rows: data, total: count ?? 0 };
     },
   });
+  const summary = useQuery({
+    queryKey: ["account-tx-sum", companyId, filter, txType, from, to],
+    queryFn: async () => {
+      let inflow = 0, outflow = 0;
+      for (let off = 0; ; off += 1000) {
+        const { data, error } = await applyFilters(supabase.from("account_transactions").select("type,amount").eq("company_id", companyId).neq("status", "cancelled").neq("type", "reversal").order("id").range(off, off + 999));
+        if (error) throw error;
+        for (const r of data) { if (TX_INFLOW.has(r.type)) inflow += Number(r.amount); else outflow += Number(r.amount); }
+        if (data.length < 1000) break;
+      }
+      return { inflow, outflow };
+    },
+  });
+  const rows = txs.data?.rows;
 
   async function cancel(id: string) {
     const reason = window.prompt("İptal nedeni?");
@@ -134,7 +165,27 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
       <div className="rounded-xl border bg-card">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="font-medium">Hareketler</h2>
-          {filter !== "all" && <Button size="sm" variant="ghost" onClick={() => setFilter("all")}>Filtreyi kaldır</Button>}
+          {filter !== "all" && <Button size="sm" variant="ghost" onClick={() => setFilter("all")}>Hesap filtresini kaldır</Button>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          <Select value={txType} onValueChange={setTxType}>
+            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tüm işlemler</SelectItem>
+              <SelectItem value="in">Para girişleri</SelectItem>
+              <SelectItem value="out">Para çıkışları</SelectItem>
+              <SelectItem value="transfer">Virmanlar</SelectItem>
+              {Object.entries(TX_TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Input aria-label="Başlangıç tarihi" type="date" className="w-44" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <Input aria-label="Bitiş tarihi" type="date" className="w-44" value={to} onChange={(e) => setTo(e.target.value)} />
+          {(txType !== "all" || from || to) && <Button size="sm" variant="ghost" onClick={() => { setTxType("all"); setFrom(""); setTo(""); }}>Temizle</Button>}
+          <div className="ml-auto flex gap-4 text-sm">
+            <span>Giriş <b className="num text-success">+{money(summary.data?.inflow)}</b></span>
+            <span>Çıkış <b className="num text-destructive">-{money(summary.data?.outflow)}</b></span>
+            <span>Net <b className="num">{money((summary.data?.inflow ?? 0) - (summary.data?.outflow ?? 0))}</b></span>
+          </div>
         </div>
         <Table>
           <TableHeader>
@@ -149,7 +200,7 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
             </TableRow>
           </TableHeader>
           <TableBody>
-            {txs.data?.map((t) => {
+            {rows?.map((t) => {
               const inflow = TX_INFLOW.has(t.type);
               const cancelled = t.status === "cancelled";
               return (
@@ -174,11 +225,12 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
                 </TableRow>
               );
             })}
-            {txs.data?.length === 0 && (
+            {rows?.length === 0 && (
               <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">Hareket yok.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
+        <div className="px-4 pb-3"><ListPagination {...pagerProps(pager, txs.data?.total ?? 0)} /></div>
       </div>
 
       {dialog === "account" && <AccountDialog onClose={() => setDialog(null)} />}
