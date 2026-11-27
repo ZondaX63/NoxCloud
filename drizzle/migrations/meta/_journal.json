@@ -281,6 +281,13 @@
       "when": 1795603782001,
       "tag": "0039_revoke_anon_backup_delete_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795787824099,
+      "tag": "0040_static_backup_delete_sql",
+      "breakpoints": true
     }
   ]
 }
