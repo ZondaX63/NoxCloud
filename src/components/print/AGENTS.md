@@ -1,0 +1,1 @@
+- Printable outputs use src/components/print/PrintParts (usePrintCompany letterhead with VKN/VD/address, PrintModal for modal receipts/reports, ReceiptBody) and src/lib/print.ts (per-rate VAT breakdown, non-zero discounts, per-type signatures, afterprint-safe thermal print). Why: every A4 output follows Turkish commercial document conventions consistently.
