@@ -10,23 +10,27 @@ import type { ReactNode } from "react";
 
 export type PrintCompany = { name?: string | null; tax_office?: string | null | undefined; tax_number?: string | null | undefined; address?: string | null | undefined; phone?: string | null | undefined; email?: string | null | undefined };
 
-/** Letterhead used by every A4 output: company block left, document title/number right. */
-export function PrintHeader({ company, title, number, meta }: { company: PrintCompany; title: string; number?: string | null; meta?: [string, ReactNode][] }) {
+/** e-Arşiv düzeninde antet: üstte satıcı bloğu (kalın çizgiler arasında) ve ortada belge başlığı; altta alıcı solda, bilgi tablosu sağda. */
+export function PrintHeader({ company, title, number, meta, party }: { company: PrintCompany; title: string; number?: string | null; meta?: [string, ReactNode][]; party?: ReactNode }) {
   return (
-    <header className="print-header grid grid-cols-[1fr_auto_1fr] items-start gap-4 border-b pb-3">
-      <div className="min-w-0 border-y py-1.5 text-[11px] leading-snug">
-        <div className="text-sm font-bold">{company.name}</div>
-        {company.address && <div className="whitespace-pre-line">{company.address}</div>}
-        {company.phone && <div>Tel: {company.phone}</div>}
-        {company.email && <div>E-Posta: {company.email}</div>}
-        {(company.tax_office || company.tax_number) && <div>Vergi Dairesi: {company.tax_office || "-"}</div>}
-        {company.tax_number && <div>VKN: <span className="num">{company.tax_number}</span></div>}
+    <header className="print-header space-y-4 pb-3">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="print-seller min-w-0 border-y-2 py-2 text-[11px] leading-snug">
+          <div className="text-sm font-bold">{company.name}</div>
+          {company.address && <div className="whitespace-pre-line">{company.address}</div>}
+          {company.phone && <div>Tel: {company.phone}</div>}
+          {company.email && <div>E-Posta: {company.email}</div>}
+          {(company.tax_office || company.tax_number) && <div>Vergi Dairesi: {company.tax_office || "-"}</div>}
+          {company.tax_number && <div>VKN/TCKN: <span className="num">{company.tax_number}</span></div>}
+        </div>
+        <div className="px-2 text-center text-lg font-bold">{title}</div>
+        <div />
       </div>
-      <div className="self-center px-2 text-center text-base font-bold uppercase tracking-wide">{title}</div>
-      <div className="justify-self-end">
-        <table className="text-[11px]"><tbody>
-          {number && <tr><td className="border px-2 py-0.5 font-bold">Belge No</td><td className="num border px-2 py-0.5">{number}</td></tr>}
-          {meta?.map(([k, v]) => <tr key={k}><td className="border px-2 py-0.5 font-bold">{k}</td><td className="num border px-2 py-0.5">{v}</td></tr>)}
+      <div className="grid grid-cols-[1fr_auto] items-end gap-6">
+        <div className="min-w-0">{party}</div>
+        <table className="print-info text-[11px]"><tbody>
+          {number && <tr><td className="border px-2 py-0.5 font-bold">Belge No:</td><td className="num border px-2 py-0.5">{number}</td></tr>}
+          {meta?.map(([k, v]) => <tr key={k}><td className="border px-2 py-0.5 font-bold">{k}:</td><td className="num border px-2 py-0.5">{v}</td></tr>)}
         </tbody></table>
       </div>
     </header>
@@ -35,7 +39,7 @@ export function PrintHeader({ company, title, number, meta }: { company: PrintCo
 
 export function PrintParty({ label, name, lines }: { label: string; name?: string | null | undefined; lines: (string | null | undefined)[] }) {
   return (
-    <div className="border-y py-1.5 text-xs">
+    <div className="print-party border-b-2 py-1.5 text-xs">
       <div className="mb-0.5 text-[11px] font-bold uppercase">{label}</div>
       <div className="text-sm font-semibold text-foreground">{name || "-"}</div>
       {lines.filter(Boolean).map((l, i) => <div key={i} className="text-muted-foreground">{l}</div>)}

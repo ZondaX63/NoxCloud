@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PrintFooter, PrintHeader, PrintParty, PrintSignatures, PrintVatTable, usePrintCompany } from "@/components/print/PrintParts";
+import { PrintFooter, PrintHeader, PrintParty, PrintSignatures, usePrintCompany } from "@/components/print/PrintParts";
 import { discountLabels, printThermal, signatureLabels, vatBreakdown } from "@/lib/print";
 import { amountInWords } from "@/lib/amount-words";
 
@@ -154,35 +154,37 @@ function DocDetail() {
       <div className="document-print print-doc relative overflow-hidden print:overflow-visible rounded-lg border bg-card p-5 shadow-sm md:p-10">
         {d.status === "cancelled" && <div className="print-cancel pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-12 rounded border-4 border-destructive px-6 py-2 text-5xl font-bold tracking-widest text-destructive opacity-25">İPTAL</span></div>}
         <PrintHeader company={{ ...printCo, ...c, name: c?.name ?? companyName, address: settings.data?.address, phone: settings.data?.phone, email: settings.data?.email }} title={DOC_TYPE_LABEL[d.type] ?? d.type} number={d.doc_number}
-          meta={[["Tarih", new Date(d.doc_date).toLocaleDateString("tr-TR")], ...(d.due_date ? [["Vade", new Date(d.due_date).toLocaleDateString("tr-TR")] as [string, string]] : []), ["Para birimi", d.currency], ...(fx ? [["Kur", fx.toLocaleString("tr-TR", { minimumFractionDigits: 4 })] as [string, string]] : []), ["Durum", DOC_STATUS_LABEL[d.status] ?? d.status]]} />
-        <div className="grid gap-4 py-5 sm:grid-cols-2 print:grid-cols-2">
-          <PrintParty label={["purchase_invoice", "purchase_order", "sales_return"].includes(d.type) ? "Tedarikçi / Gönderen" : "Sayın / Alıcı"} name={p?.name} lines={[p?.address, p?.phone && `Tel: ${p.phone}`, (p?.tax_office || p?.tax_number) && `VD: ${p?.tax_office || "-"} · VKN/TCKN: ${p?.tax_number || "-"}`]} />
-          {d.description ? <PrintParty label="Açıklama" name="" lines={[d.description]} /> : <div />}
-        </div>
-        <table className="print-table w-full text-xs">
-          <thead><tr className="bg-primary text-primary-foreground"><th className="w-8 p-2 text-left">#</th><th className="p-2 text-left">Ürün / Hizmet</th><th className="p-2 text-right">Miktar</th><th className="p-2 text-right">Birim fiyat</th><th className="p-2 text-right">İsk.</th><th className="p-2 text-right">KDV</th><th className="p-2 text-right">Tutar</th></tr></thead>
-          <tbody>{d.document_items.map((it, i) => (
-            <tr key={it.id} className="border-b even:bg-muted/50 print:even:bg-transparent">
-              <td className="num p-2 align-top text-muted-foreground">{i + 1}</td>
-              <td className="p-2 align-top"><div className="font-medium text-foreground">{it.product_name_snapshot}</div><div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div></td>
+          party={<PrintParty label={["purchase_invoice", "purchase_order", "sales_return"].includes(d.type) ? "Satıcı / Gönderen" : "Sayın"} name={p?.name} lines={[p?.address, p?.phone && `Tel: ${p.phone}`, p?.tax_office && `Vergi Dairesi: ${p.tax_office}`, p?.tax_number && `VKN/TCKN: ${p.tax_number}`]} />}
+          meta={[["Belge Tipi", DOC_TYPE_LABEL[d.type] ?? d.type], ["Düzenleme Tarihi", new Date(d.doc_date).toLocaleDateString("tr-TR")], ["Düzenleme Saati", new Date(d.doc_date).toLocaleTimeString("tr-TR")], ...(d.due_date ? [["Vade Tarihi", new Date(d.due_date).toLocaleDateString("tr-TR")] as [string, string]] : []), ...(d.currency !== "TRY" ? [["Para Birimi", d.currency] as [string, string]] : [])]} />
+        <table className="print-table mt-3 w-full text-xs">
+          <thead><tr className="border-y"><th className="w-10 p-2 text-left">Sıra No</th><th className="p-2 text-left">Mal Hizmet</th><th className="p-2 text-right">Miktar</th><th className="p-2 text-right">Birim Fiyat</th><th className="p-2 text-right">İskonto Oranı</th><th className="p-2 text-right">KDV Oranı</th><th className="p-2 text-right">KDV Tutarı</th><th className="p-2 text-right">Mal Hizmet Tutarı</th></tr></thead>
+          <tbody>{d.document_items.map((it, i) => { const line = vatBreakdown([{ quantity: Number(it.quantity), unit_price: Number(it.unit_price), discount_rate: Number(it.discount_rate), discount_rate2: Number(it.discount_rate2), discount_rate3: Number(it.discount_rate3), discount_rate4: Number(it.discount_rate4), vat_rate: Number(it.vat_rate) }])[0]; const dl = discountLabels([it.discount_rate, it.discount_rate2, it.discount_rate3, it.discount_rate4]); return (
+            <tr key={it.id} className="border-b">
+              <td className="num p-2 align-top">{i + 1}</td>
+              <td className="p-2 align-top"><div>{it.product_name_snapshot}</div>{(it.product_sku_snapshot || it.fx_currency) && <div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div>}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{qty(it.quantity)} {it.product_unit_snapshot}</td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{money(it.unit_price, d.currency)}</td>
-              <td className="num p-2 text-right align-top">{(() => { const l = discountLabels([it.discount_rate, it.discount_rate2, it.discount_rate3, it.discount_rate4]); return l.length ? l.map((t) => <div key={t} className="whitespace-nowrap">{t}</div>) : "—"; })()}</td>
-              <td className="num p-2 text-right align-top">%{Number(it.vat_rate)}</td>
-              <td className="num whitespace-nowrap p-2 text-right align-top font-medium">{money(it.total, d.currency)}</td>
-            </tr>))}</tbody>
+              <td className="num whitespace-nowrap p-2 text-right align-top">{dl.length ? dl.join(" + ") : ""}</td>
+              <td className="num p-2 text-right align-top">%{Number(it.vat_rate).toLocaleString("tr-TR", { minimumFractionDigits: 2 })}</td>
+              <td className="num whitespace-nowrap p-2 text-right align-top">{money(line?.vat ?? 0, d.currency)}</td>
+              <td className="num whitespace-nowrap p-2 text-right align-top">{money(line?.base ?? 0, d.currency)}</td>
+            </tr>); })}</tbody>
         </table>
-        <div className="print-keep mt-6 grid gap-6 sm:grid-cols-[1fr_18rem] print:grid-cols-[1fr_18rem]">
-          <div className="space-y-3 self-end"><PrintVatTable rows={vatRows} currency={d.currency} /><div className="rounded-md bg-muted p-3 text-xs italic text-muted-foreground">{amountInWords(d.grand_total, d.currency)}</div></div>
-          <div className="print-totals space-y-1.5 text-sm">
-            <Row label="Ara toplam" value={money(d.subtotal, d.currency)} />
-            <Row label="İskonto" value={`- ${money(d.discount_total, d.currency)}`} />
-            <Row label="KDV matrahı" value={money(Number(d.subtotal) - Number(d.discount_total), d.currency)} />
-            {vatRows.map((v) => <Row key={v.rate} label={`Hesaplanan KDV (%${v.rate})`} value={money(v.vat, d.currency)} />)}
-            <div className="flex justify-between rounded-md bg-primary px-3 py-2 text-base font-semibold text-primary-foreground"><span>Genel toplam</span><span className="num">{money(d.grand_total, d.currency)}</span></div>
-            {fx > 0 && <><Row label="KDV (TL karşılığı)" value={money(Number(d.vat_total) * fx)} /><Row label="Genel toplam (TL karşılığı)" value={money(Number(d.grand_total) * fx)} /></>}
-            {Number(d.paid_amount) > 0 && <Row label="Ödenen / Kalan" value={`${money(d.paid_amount, d.currency)} / ${money(Number(d.grand_total) - Number(d.paid_amount), d.currency)}`} />}
-          </div>
+        <div className="print-keep mt-3 flex justify-end">
+          <table className="print-totals w-[22rem] text-xs"><tbody>
+            <TotalRow label="Mal Hizmet Toplam Tutarı" value={money(d.subtotal, d.currency)} />
+            {Number(d.discount_total) > 0 && <TotalRow label="Toplam İskonto" value={money(d.discount_total, d.currency)} />}
+            {vatRows.map((v) => <TotalRow key={`b${v.rate}`} label={`KDV Matrahı (%${v.rate})`} value={money(v.base, d.currency)} />)}
+            {vatRows.map((v) => <TotalRow key={`v${v.rate}`} label={`Hesaplanan KDV (%${v.rate})`} value={money(v.vat, d.currency)} />)}
+            <TotalRow label="Vergiler Dahil Toplam Tutar" value={money(d.grand_total, d.currency)} />
+            <TotalRow label="Ödenecek Tutar" value={money(d.grand_total, d.currency)} strong />
+            {fx > 0 && <><TotalRow label="Döviz Kuru" value={fx.toLocaleString("tr-TR", { minimumFractionDigits: 4 })} /><TotalRow label="Hesaplanan KDV (TL)" value={money(Number(d.vat_total) * fx)} /><TotalRow label="Ödenecek Tutar (TL)" value={money(Number(d.grand_total) * fx)} strong /></>}
+          </tbody></table>
+        </div>
+        <div className="print-notes print-keep mt-4 space-y-1.5 border p-2 text-xs">
+          <div><b>Yalnız:</b> {amountInWords(d.grand_total, d.currency).replace(/^Yalnız\s*/i, "")}</div>
+          {d.description && <div><b>Not:</b> {d.description}</div>}
+          {Number(d.paid_amount) > 0 && <div><b>Ödenen / Kalan:</b> {money(d.paid_amount, d.currency)} / {money(Number(d.grand_total) - Number(d.paid_amount), d.currency)}</div>}
         </div>
         <PrintSignatures labels={signatureLabels(d.type)} />
         <PrintFooter note={settings.data?.invoice_footer} />
@@ -202,6 +204,10 @@ function DocDetail() {
       <Dialog open={deliveryOpen} onOpenChange={setDeliveryOpen}><DialogContent><DialogHeader><DialogTitle>Sevk irsaliyesi</DialogTitle></DialogHeader><Label>Alıcı</Label><Input value={recipient} onChange={e=>setRecipient(e.target.value)}/><Label>Teslimat adresi</Label><Input value={address} onChange={e=>setAddress(e.target.value)}/><Label>Tarih</Label><Input type="date" value={deliveryDate} onChange={e=>setDeliveryDate(e.target.value)}/><Button disabled={busy||!recipient.trim()} onClick={makeDelivery}>İrsaliyeyi oluştur</Button></DialogContent></Dialog>
     </div>
   );
+}
+
+function TotalRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return <tr className={strong ? "font-bold" : ""}><td className="border px-2 py-1 text-right font-bold">{label}</td><td className="num whitespace-nowrap border px-2 py-1 text-right">{value}</td></tr>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

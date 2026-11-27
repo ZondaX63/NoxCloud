@@ -182,6 +182,11 @@
   .print-doc .print-vat td, .print-doc .print-vat th, .print-doc .print-totals > * { border: 0.5pt solid #000 !important; padding: 3px 6px !important; }
   .print-doc .print-totals { gap: 0 !important; }
   .print-doc .print-totals > * + * { border-top: 0 !important; }
+  .print-doc .print-seller, .print-doc .print-party { border-color: #000 !important; }
+  .print-doc .print-info td, .print-doc .print-totals td { border: 0.75pt solid #000 !important; }
+  .print-doc .print-notes { border: 1pt solid #000 !important; }
+  .print-doc a { text-decoration: none !important; }
+  .print-doc .print-table thead th { border-top-width: 1pt !important; border-bottom-width: 1pt !important; }
   .print-doc .print-cancel span { opacity: 0.15; }
   main { padding: 0 !important; }
   .print-doc { border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
