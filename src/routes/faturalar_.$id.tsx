@@ -152,7 +152,7 @@ function DocDetail() {
         <div className="my-1 border-t border-dashed" /><p className="whitespace-pre-wrap text-center">{settings.data?.receipt_footer || "Teşekkür ederiz"}</p>
       </div>}
       <div className="document-print print-doc relative overflow-hidden print:overflow-visible rounded-lg border bg-card p-5 shadow-sm md:p-10">
-        {d.status === "cancelled" && <div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-12 rounded border-4 border-destructive px-6 py-2 text-5xl font-bold tracking-widest text-destructive opacity-25">İPTAL</span></div>}
+        {d.status === "cancelled" && <div className="print-cancel pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-12 rounded border-4 border-destructive px-6 py-2 text-5xl font-bold tracking-widest text-destructive opacity-25">İPTAL</span></div>}
         <PrintHeader company={{ ...printCo, ...c, name: c?.name ?? companyName, address: settings.data?.address, phone: settings.data?.phone, email: settings.data?.email }} title={DOC_TYPE_LABEL[d.type] ?? d.type} number={d.doc_number}
           meta={[["Tarih", new Date(d.doc_date).toLocaleDateString("tr-TR")], ...(d.due_date ? [["Vade", new Date(d.due_date).toLocaleDateString("tr-TR")] as [string, string]] : []), ["Para birimi", d.currency], ...(fx ? [["Kur", fx.toLocaleString("tr-TR", { minimumFractionDigits: 4 })] as [string, string]] : []), ["Durum", DOC_STATUS_LABEL[d.status] ?? d.status]]} />
         <div className="grid gap-4 py-5 sm:grid-cols-2 print:grid-cols-2">
@@ -162,7 +162,7 @@ function DocDetail() {
         <table className="print-table w-full text-xs">
           <thead><tr className="bg-primary text-primary-foreground"><th className="w-8 p-2 text-left">#</th><th className="p-2 text-left">Ürün / Hizmet</th><th className="p-2 text-right">Miktar</th><th className="p-2 text-right">Birim fiyat</th><th className="p-2 text-right">İsk.</th><th className="p-2 text-right">KDV</th><th className="p-2 text-right">Tutar</th></tr></thead>
           <tbody>{d.document_items.map((it, i) => (
-            <tr key={it.id} className="border-b even:bg-muted/50">
+            <tr key={it.id} className="border-b even:bg-muted/50 print:even:bg-transparent">
               <td className="num p-2 align-top text-muted-foreground">{i + 1}</td>
               <td className="p-2 align-top"><div className="font-medium text-foreground">{it.product_name_snapshot}</div><div className="num text-[10px] text-muted-foreground">{it.product_sku_snapshot}{it.fx_currency && it.fx_rate ? ` · ${money(it.fx_unit_price, it.fx_currency)} @ ${Number(it.fx_rate).toLocaleString("tr-TR", { minimumFractionDigits: 4 })}` : ""}</div></td>
               <td className="num whitespace-nowrap p-2 text-right align-top">{qty(it.quantity)} {it.product_unit_snapshot}</td>
@@ -174,7 +174,7 @@ function DocDetail() {
         </table>
         <div className="print-keep mt-6 grid gap-6 sm:grid-cols-[1fr_18rem] print:grid-cols-[1fr_18rem]">
           <div className="space-y-3 self-end"><PrintVatTable rows={vatRows} currency={d.currency} /><div className="rounded-md bg-muted p-3 text-xs italic text-muted-foreground">{amountInWords(d.grand_total, d.currency)}</div></div>
-          <div className="space-y-1.5 text-sm">
+          <div className="print-totals space-y-1.5 text-sm">
             <Row label="Ara toplam" value={money(d.subtotal, d.currency)} />
             <Row label="İskonto" value={`- ${money(d.discount_total, d.currency)}`} />
             <Row label="KDV matrahı" value={money(Number(d.subtotal) - Number(d.discount_total), d.currency)} />

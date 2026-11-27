@@ -12,22 +12,22 @@ export type PrintCompany = { name?: string | null; tax_office?: string | null | 
 
 /** Letterhead used by every A4 output: company block left, document title/number right. */
 export function PrintHeader({ company, title, number, meta }: { company: PrintCompany; title: string; number?: string | null; meta?: [string, ReactNode][] }) {
-  const initials = (company.name ?? "N").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toLocaleUpperCase("tr");
   return (
-    <header className="print-header grid grid-cols-[1fr_auto] gap-6 border-b-2 border-primary pb-5">
-      <div className="flex gap-4">
-        <div className="grid size-14 shrink-0 place-items-center rounded-md bg-primary text-lg font-semibold text-primary-foreground">{initials}</div>
-        <div className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-          <div className="text-base font-semibold text-foreground">{company.name}</div>
-          {company.address && <div className="whitespace-pre-line">{company.address}</div>}
-          <div>{[company.phone && `Tel: ${company.phone}`, company.email].filter(Boolean).join(" · ")}</div>
-          {(company.tax_office || company.tax_number) && <div>VD: {company.tax_office || "-"} · VKN: <span className="num">{company.tax_number || "-"}</span></div>}
-        </div>
+    <header className="print-header grid grid-cols-[1fr_auto_1fr] items-start gap-4 border-b pb-3">
+      <div className="min-w-0 border-y py-1.5 text-[11px] leading-snug">
+        <div className="text-sm font-bold">{company.name}</div>
+        {company.address && <div className="whitespace-pre-line">{company.address}</div>}
+        {company.phone && <div>Tel: {company.phone}</div>}
+        {company.email && <div>E-Posta: {company.email}</div>}
+        {(company.tax_office || company.tax_number) && <div>Vergi Dairesi: {company.tax_office || "-"}</div>}
+        {company.tax_number && <div>VKN: <span className="num">{company.tax_number}</span></div>}
       </div>
-      <div className="text-right">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-foreground"><span className="rounded-sm bg-accent px-2 py-0.5">{title}</span></div>
-        {number && <div className="num mt-2 text-xl font-semibold text-foreground">{number}</div>}
-        {meta && <dl className="mt-2 grid grid-cols-[auto_auto] justify-end gap-x-3 text-xs">{meta.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="num text-right text-foreground">{v}</dd></div>)}</dl>}
+      <div className="self-center px-2 text-center text-base font-bold uppercase tracking-wide">{title}</div>
+      <div className="justify-self-end">
+        <table className="text-[11px]"><tbody>
+          {number && <tr><td className="border px-2 py-0.5 font-bold">Belge No</td><td className="num border px-2 py-0.5">{number}</td></tr>}
+          {meta?.map(([k, v]) => <tr key={k}><td className="border px-2 py-0.5 font-bold">{k}</td><td className="num border px-2 py-0.5">{v}</td></tr>)}
+        </tbody></table>
       </div>
     </header>
   );
@@ -35,8 +35,8 @@ export function PrintHeader({ company, title, number, meta }: { company: PrintCo
 
 export function PrintParty({ label, name, lines }: { label: string; name?: string | null | undefined; lines: (string | null | undefined)[] }) {
   return (
-    <div className="rounded-md border p-3 text-xs">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+    <div className="border-y py-1.5 text-xs">
+      <div className="mb-0.5 text-[11px] font-bold uppercase">{label}</div>
       <div className="text-sm font-semibold text-foreground">{name || "-"}</div>
       {lines.filter(Boolean).map((l, i) => <div key={i} className="text-muted-foreground">{l}</div>)}
     </div>
@@ -79,7 +79,7 @@ export function usePrintCompany(): PrintCompany & { invoice_footer?: string | nu
 
 export function PrintVatTable({ rows, currency }: { rows: { rate: number; base: number; vat: number }[]; currency: string }) {
   return (
-    <table className="w-full text-[11px]">
+    <table className="print-vat w-full text-[11px]">
       <thead><tr className="border-b text-muted-foreground"><th className="py-1 text-left font-medium">KDV oranı</th><th className="py-1 text-right font-medium">Matrah</th><th className="py-1 text-right font-medium">KDV tutarı</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.rate} className="border-b"><td className="num py-1">%{r.rate}</td><td className="num py-1 text-right">{money(r.base, currency)}</td><td className="num py-1 text-right">{money(r.vat, currency)}</td></tr>)}</tbody>
     </table>

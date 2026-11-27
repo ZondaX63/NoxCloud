@@ -172,8 +172,17 @@
     --primary: oklch(0.32 0.06 250); --primary-foreground: oklch(0.98 0.01 85); --muted: oklch(0.965 0.008 85); --muted-foreground: oklch(0.45 0.03 250);
     --accent: oklch(0.8 0.15 75); --accent-foreground: oklch(0.22 0.04 60); --border: oklch(0.86 0.015 85); --destructive: oklch(0.56 0.2 27);
   }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { background: var(--background); font-size: 11px; }
+  body { background: #fff !important; color: #000; font-size: 10px; }
+  /* e-Fatura görünümü: beyaz zemin, siyah metin, ince siyah çizgiler; uygulama renkleri basılmaz. */
+  .print-doc, .print-doc * { background: transparent !important; color: #000 !important; box-shadow: none !important; border-radius: 0 !important; border-color: #000 !important; font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important; }
+  .print-doc .num { font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important; font-variant-numeric: tabular-nums; }
+  .print-doc table { border-collapse: collapse; }
+  .print-doc .print-table th, .print-doc .print-table td { border: 0.5pt solid #000 !important; padding: 3px 5px !important; }
+  .print-doc .print-table thead th { font-weight: 700; }
+  .print-doc .print-vat td, .print-doc .print-vat th, .print-doc .print-totals > * { border: 0.5pt solid #000 !important; padding: 3px 6px !important; }
+  .print-doc .print-totals { gap: 0 !important; }
+  .print-doc .print-totals > * + * { border-top: 0 !important; }
+  .print-doc .print-cancel span { opacity: 0.15; }
   main { padding: 0 !important; }
   .print-doc { border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
   .print-table thead { display: table-header-group; }
