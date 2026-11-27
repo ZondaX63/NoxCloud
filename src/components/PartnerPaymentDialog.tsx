@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { useFinanceData } from "@/lib/finance";
-import { amountInWords } from "@/lib/amount-words";
 import { errMsg, money, newOperationKey } from "@/lib/format";
-import { PrintFooter, PrintHeader, PrintSignatures } from "@/components/print/PrintParts";
+import { PrintModal, ReceiptBody, usePrintCompany } from "@/components/print/PrintParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +18,8 @@ type Receipt = Result & { partner: string; account: string; amount: number; infl
 
 /** Faturaya bağlı olmayan cari tahsilat / ödeme; isteğe bağlı en eski açık faturalara otomatik mahsup. */
 export function PartnerPaymentDialog({ partnerId, defaultInflow = true, onClose }: { partnerId?: string; defaultInflow?: boolean; onClose: () => void }) {
-  const { companyId, companyName } = useCompany();
+  const { companyId } = useCompany();
+  const printCo = usePrintCompany();
   const finance = useFinanceData();
   const qc = useQueryClient();
   const partners = useQuery({ queryKey: ["partners-all-active", companyId], enabled: !!companyId, queryFn: async () => {
@@ -51,20 +50,14 @@ export function PartnerPaymentDialog({ partnerId, defaultInflow = true, onClose 
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   }
 
-  if (receipt) return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent className="max-w-2xl print:max-w-none print:border-0 print:shadow-none">
-    <DialogHeader className="print:hidden"><DialogTitle>{receipt.inflow ? "Tahsilat makbuzu" : "Tediye makbuzu"}</DialogTitle></DialogHeader>
-    <div className="space-y-4 text-sm">
-      <PrintHeader company={{ name: companyName }} title={receipt.inflow ? "Tahsilat Makbuzu" : "Tediye Makbuzu"} meta={[["Tarih", new Date(receipt.date).toLocaleDateString("tr-TR")], ["Hesap", receipt.account]]} />
-      <p><b>{receipt.partner}</b> {receipt.inflow ? "carisinden" : "carisine"} aşağıdaki tutar {receipt.inflow ? "tahsil edilmiştir" : "ödenmiştir"}.</p>
-      <div className="rounded-lg border p-3"><div className="num text-2xl font-semibold">{money(receipt.amount)}</div><div className="text-muted-foreground">Yalnız {amountInWords(receipt.amount)}</div></div>
+  if (receipt) return <PrintModal title={receipt.inflow ? "Tahsilat makbuzu" : "Tediye makbuzu"} printLabel="Makbuzu yazdır" onClose={onClose}>
+    <ReceiptBody company={printCo} title={receipt.inflow ? "Tahsilat Makbuzu" : "Tediye Makbuzu"} date={receipt.date} account={receipt.account} partyLabel={receipt.inflow ? "Ödeyen (cari)" : "Ödenen (cari)"} party={receipt.partner} amount={receipt.amount}
+      sentence={`Yukarıda bilgileri yazılı cari${receipt.inflow ? "den" : "ye"} aşağıdaki tutar ${receipt.inflow ? "tahsil edilmiştir" : "ödenmiştir"}.`} description={receipt.description}
+      signatures={receipt.inflow ? ["Ödeyen", "Tahsil Eden"] : ["Ödeyen", "Teslim Alan"]}>
       {receipt.allocated.length > 0 && <div><div className="font-medium">Mahsup edilen faturalar</div>{receipt.allocated.map((a) => <div key={a.doc_number} className="flex justify-between border-b py-1"><span className="font-mono">{a.doc_number}</span><span className="num">{money(a.amount)}</span></div>)}</div>}
       {receipt.unallocated > 0 && <div className="flex justify-between"><span>Faturaya bağlanmayan (cari hesaba)</span><span className="num">{money(receipt.unallocated)}</span></div>}
-      {receipt.description && <p>Açıklama: {receipt.description}</p>}
-      <PrintSignatures labels={[receipt.inflow ? "Teslim alan" : "Ödeyen", receipt.inflow ? "Teslim eden" : "Teslim alan"]} />
-      <PrintFooter />
-    </div>
-    <DialogFooter className="print:hidden"><Button variant="ghost" onClick={onClose}>Kapat</Button><Button onClick={() => window.print()}><Printer className="mr-2 size-4" />Makbuzu yazdır</Button></DialogFooter>
-  </DialogContent></Dialog>;
+    </ReceiptBody>
+  </PrintModal>;
 
   const selected = partners.data?.find((p) => p.id === partner);
   return <Dialog open onOpenChange={(o) => !o && onClose()}><DialogContent><DialogHeader><DialogTitle>{inflow ? "Para girişi (tahsilat)" : "Para çıkışı (ödeme)"}</DialogTitle></DialogHeader>

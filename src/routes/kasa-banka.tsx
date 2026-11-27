@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/AppShell";
+import { CashDayReport } from "@/components/print/Reports";
 import { ListPagination } from "@/components/ListPagination";
 import { pagerProps, serverPageQuery, useServerPage } from "@/lib/server-page";
 import { Can } from "@/lib/permissions";
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/kasa-banka")({
 
 function AccountsRoute() {
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [report, setReport] = useState(false);
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "F9") { e.preventDefault(); setDialog(e.shiftKey ? "expense" : "income"); } };
     window.addEventListener("keydown", h);
@@ -47,15 +49,17 @@ function AccountsRoute() {
     <AppShell
       title="Kasa & Banka"
       actions={
-        <Can perm="cash.manage">
+        <><Can perm="cash.manage">
           <Button variant="outline" onClick={() => setDialog("income")}><ArrowDownLeft className="mr-1 h-4 w-4" />Para girişi (F9)</Button>
           <Button variant="outline" onClick={() => setDialog("expense")}><ArrowUpRight className="mr-1 h-4 w-4" />Para çıkışı (Shift+F9)</Button>
           <Button variant="outline" onClick={() => setDialog("transfer")}><ArrowLeftRight className="mr-1 h-4 w-4" />Virman</Button>
           <Button onClick={() => setDialog("account")}><Plus className="mr-1 h-4 w-4" />Yeni hesap</Button>
         </Can>
+        <Button variant="outline" onClick={() => setReport(true)}><Printer className="mr-1 h-4 w-4" />Gün sonu raporu</Button></>
       }
     >
       <AccountsPage dialog={dialog} setDialog={setDialog} />
+      {report && <CashDayReport onClose={() => setReport(false)} />}
     </AppShell>
   );
 }

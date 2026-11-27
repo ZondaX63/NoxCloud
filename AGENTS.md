@@ -38,3 +38,4 @@
 - Self-hosting (Dockerfile, docker-compose.prod.yml, deploy/) builds with NITRO_PRESET=node-server; see deploy/AGENTS.md. Why: plain Node server without changing Lovable publishing.
 - NoxPeople pay data lives in employee_private; payments only via employee_pay. Why: staff never touch ledgers.
 - Cards delete only via partner_delete/product_delete RPCs (used → archive); ledger "edit" = audited cancel + re-entry. Why: audit trail and balances.
+- Printable outputs use src/components/print/PrintParts (usePrintCompany letterhead with VKN/VD/address, PrintModal for modal receipts/reports, ReceiptBody) and src/lib/print.ts (per-rate VAT breakdown, non-zero discounts, per-type signatures, afterprint-safe thermal print). Why: every A4 output follows Turkish commercial document conventions consistently.

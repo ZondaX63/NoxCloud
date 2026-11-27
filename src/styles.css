@@ -162,7 +162,8 @@
   }
 }
 
-@page { size: A4; margin: 12mm 12mm 14mm; }
+@page { size: A4; margin: 12mm 12mm 16mm; @bottom-right { content: "Sayfa " counter(page) " / " counter(pages); font-size: 8pt; color: #666; } }
+@page labels { size: A4; margin: 8mm 7mm; }
 
 @media print {
   /* Always print in the light palette, with backgrounds, regardless of the chosen theme. */
@@ -177,7 +178,13 @@
   .print-doc { border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
   .print-table thead { display: table-header-group; }
   .print-table tr, .print-keep { break-inside: avoid; }
-  .label-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .label-sheet { page: labels; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 2mm !important; }
+  .label-item { height: 34mm; min-height: 0 !important; overflow: hidden; border-radius: 0 !important; }
+  /* Makbuz/rapor modalları: yalnızca belge basılır, arka sayfa ve karartma gizlenir. */
+  body:has(.print-modal) > *:not(:has(.print-modal)) { display: none !important; }
+  .print-modal { position: static !important; transform: none !important; max-width: none !important; width: 100% !important; max-height: none !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  *:has(> .print-modal) > :not(.print-modal) { display: none !important; }
+  .print-modal > button { display: none !important; }
   .label-item { break-inside: avoid; }
   body.thermal-print .document-print { display: none !important; }
   body.thermal-print .thermal-receipt { display: block !important; width: 72mm; font-family: var(--font-mono); font-size: 10px; line-height: 1.35; }
