@@ -76,3 +76,13 @@ docker exec noxcloud_db pg_dump -U supabase_admin -Fc postgres > noxcloud_$(date
 - Uygulama görselleri örnek şirket verileridir, gerçek müşteri kayıtları içermez.
 
 - Şirket/yetkili bilgili şifre belirleme şablonu production SMTP ile kullanılır; Lovable Cloud ortamında varsayılan güvenli şifre yenileme e-postası kullanılır. Özel Cloud e-posta tasarımı için ayrıca gönderen alan adı tanımlanmalıdır.
+
+## İsteğe bağlı pilot şirket
+Sunucuda `bash deploy/seed-pilot.sh` çalıştırın (Python 3.9+ gerekir, ek paket gerekmez).
+Platform yönetici girişiniz ve pilot için ayrı bir e-posta istenir; şifreler kaydedilmez.
+Tüm uygulamaları açık **Atlas Dağıtım ve Ticaret — DEMO** şirketi normal başvuru/onay kurallarıyla açılır.
+18 ürün/OEM, 8 cari, 3 hesap, altı aylık satışlar, alış faturaları, tahsilat/ödeme, çek/senet, kısmi iade, teklif/sipariş, POS, depo transferi, sayım ve 3 personelin maaş/avans/prim ödemeleri hazırlanır.
+Şifre belirleme bağlantısı SMTP üzerinden gönderilir; gerçek teslimatı kontrol edin.
+Yalnızca DEMO işaretli şirket doldurulur; mevcut şirketler, bakiyeler ve volume'ler değiştirilmez.
+Aynı e-posta ile tekrar çalıştırmak aynı pilot şirketi ve aynı işlem anahtarlarını kullanır; sunucu güncellemesi pilot verilerini sıfırlamaz.
+Bu kurulum otomatik deploy'a eklenmez; pilot erişimi sahip yetkilidir, yalnızca güvendiğiniz sunum kullanıcılarıyla paylaşın.

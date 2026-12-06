@@ -40,3 +40,8 @@
 - [x] Testler, tarayıcı doğrulaması ve production uyumu
 
 - Gerçek alıcıda e-posta teslimi ve production SMTP şablonu bu ortamdan doğrulanmadı; örnek test adresi gönderim sağlayıcısı tarafından reddedildi.
+
+## Müşteri sunumu için pilot şirket
+- [x] Normal işlem kurallarıyla, yalnızca işaretli demo şirkette çalışan örnek veri hazırlayıcısı
+- [ ] Pilot hesabını verilen e-posta ile onaylayıp örnek verileri yükleme ve giriş ekranlarında doğrulama
+- [ ] Sunucuda isteğe bağlı Docker pilot veri kurulumu (gerçek verileri değiştirmeden)
