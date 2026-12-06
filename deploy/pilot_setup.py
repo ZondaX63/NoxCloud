@@ -8,9 +8,11 @@ import secrets
 import sys
 import tempfile
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "supabase/tests"))
 from pilot_seed import PILOT_NAME, PILOT_MARKER, seed
@@ -87,8 +89,8 @@ def main():
         os.environ["PILOT_SESSION_FILE"] = str(file)
         seed(cid)
     try:
-        call("/auth/v1/recover?redirect_to=" + site + "/sifre-belirle", {"email": email})
-        call("/rest/v1/pre_registrations?id=eq." + registration["id"], {"access_mail_sent_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()}, admin=True, method="PATCH")
+        call("/auth/v1/recover?redirect_to=" + quote(site + "/sifre-belirle", safe=""), {"email": email})
+        call("/rest/v1/pre_registrations?id=eq." + registration["id"], {"access_mail_sent_at": datetime.now(timezone.utc).isoformat()}, admin=True, method="PATCH")
         print("Şifre belirleme e-postası gönderim için kabul edildi; teslimat ayrıca kontrol edilmeli.")
     except RuntimeError:
         print("Pilot hazır, ancak e-posta gönderilemedi; yönetici başvurudan yeniden gönderebilir.")

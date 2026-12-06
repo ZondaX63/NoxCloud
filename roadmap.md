@@ -43,5 +43,6 @@
 
 ## Müşteri sunumu için pilot şirket
 - [x] Normal işlem kurallarıyla, yalnızca işaretli demo şirkette çalışan örnek veri hazırlayıcısı
-- [ ] Pilot hesabını verilen e-posta ile onaylayıp örnek verileri yükleme ve giriş ekranlarında doğrulama
-- [ ] Sunucuda isteğe bağlı Docker pilot veri kurulumu (gerçek verileri değiştirmeden)
+- [x] Pilot hesabını verilen e-posta ile onaylayıp örnek verileri yükleme ve giriş ekranlarında doğrulama
+- [x] Sunucuda isteğe bağlı Docker pilot veri kurulumu (gerçek verileri değiştirmeden)
+- E-posta gönderim isteği kabul edildi; gelen kutusuna teslimat ve Docker sunucusunda çalıştırma bu ortamdan doğrulanmadı.
