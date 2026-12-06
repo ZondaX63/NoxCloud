@@ -31,3 +31,10 @@
 - [ ] e-Fatura / e-Arşiv / e-İrsaliye — entegratör hesabı (ör. GİB özel entegratör) ve API anahtarı gerekiyor
 - [ ] İki aşamalı doğrulama, SSO, IP politikaları (Could) — sonraya
 - [ ] Şirketler arası / konsolide rapor (Could) — sonraya
+
+## Tanıtım ve kontrollü üyelik
+- [ ] Tanıtım ana sayfası ve şirket bilgileriyle ön kayıt
+- [ ] Admin başvuru inceleme/onay ve ortak modüler lisans seçimi
+- [ ] Genel kayıt ve Google girişini kapatma; eski şirketleri koruma
+- [ ] Hesap açılışı ve e-posta erişim bildirimi
+- [ ] Testler, tarayıcı doğrulaması ve production uyumu

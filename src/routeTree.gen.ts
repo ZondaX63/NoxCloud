@@ -21,6 +21,7 @@ import { Route as HesabimRouteImport } from './routes/hesabim'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
 import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
+import { Route as OzetRouteImport } from './routes/ozet'
 import { Route as PersonelRouteImport } from './routes/personel'
 import { Route as PosRouteImport } from './routes/pos'
 import { Route as RaporlarRouteImport } from './routes/raporlar'
@@ -95,6 +96,11 @@ const KasaBankaRoute = KasaBankaRouteImport.update({
 const KullanicilarRoute = KullanicilarRouteImport.update({
   id: '/kullanicilar',
   path: '/kullanicilar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OzetRoute = OzetRouteImport.update({
+  id: '/ozet',
+  path: '/ozet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PersonelRoute = PersonelRouteImport.update({
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
@@ -364,6 +376,7 @@ export interface RootRouteChildren {
   IrsaliyelerRoute: typeof IrsaliyelerRoute
   KasaBankaRoute: typeof KasaBankaRoute
   KullanicilarRoute: typeof KullanicilarRoute
+  OzetRoute: typeof OzetRoute
   PersonelRoute: typeof PersonelRoute
   PosRoute: typeof PosRoute
   RaporlarRoute: typeof RaporlarRoute
@@ -465,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/kullanicilar'
       fullPath: '/kullanicilar'
       preLoaderRoute: typeof KullanicilarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ozet': {
+      id: '/ozet'
+      path: '/ozet'
+      fullPath: '/ozet'
+      preLoaderRoute: typeof OzetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/personel': {
@@ -588,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
   IrsaliyelerRoute: IrsaliyelerRoute,
   KasaBankaRoute: KasaBankaRoute,
   KullanicilarRoute: KullanicilarRoute,
+  OzetRoute: OzetRoute,
   PersonelRoute: PersonelRoute,
   PosRoute: PosRoute,
   RaporlarRoute: RaporlarRoute,

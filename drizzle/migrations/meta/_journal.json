@@ -288,6 +288,13 @@
       "when": 1795787824099,
       "tag": "0040_static_backup_delete_sql",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796568521321,
+      "tag": "0041_controlled_registration_modular_licenses",
+      "breakpoints": true
     }
   ]
 }
