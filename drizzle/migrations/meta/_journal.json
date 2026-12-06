@@ -295,6 +295,13 @@
       "when": 1796568521321,
       "tag": "0041_controlled_registration_modular_licenses",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796569378827,
+      "tag": "0042_enforce_modular_license_actions",
+      "breakpoints": true
     }
   ]
 }

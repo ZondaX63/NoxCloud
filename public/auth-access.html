@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Nox Cloud Hesap Erişimi</title></head>
+<body style="margin:0;background:#ffffff;font-family:Arial,sans-serif;color:#142635">
+<table role="presentation" style="max-width:600px;width:100%;margin:32px auto;padding:24px"><tr><td>
+<h1 style="font-size:28px;border-bottom:3px solid #efad32;padding-bottom:16px">Nox Cloud</h1>
+<h2 style="font-size:22px">Hesabınıza güvenli erişim</h2>
+<p>Şirket hesabınızın giriş şifresini belirlemek veya yenilemek için aşağıdaki bağlantıyı kullanın.</p>
+{{ if .Data.company_name }}<p><strong>Şirket:</strong> {{ .Data.company_name }}</p>{{ end }}
+{{ if .Data.name }}<p><strong>Yetkili:</strong> {{ .Data.name }}</p>{{ end }}
+<p><strong>Giriş e-postası:</strong> {{ .Email }}</p>
+{{ if .Data.license_plan }}<p><strong>İlk tanımlanan paket:</strong> {{ .Data.license_plan }}</p>{{ end }}
+<p style="margin:28px 0"><a href="{{ .ConfirmationURL }}" style="background:#142635;color:#ffffff;padding:14px 22px;text-decoration:none;display:inline-block">Şifremi belirle</a></p>
+<p>Güncel lisans, uygulama, modül ve kota bilgilerinizi giriş yaptıktan sonra Ayarlar → Lisans bölümünden görebilirsiniz.</p>
+<p style="font-size:12px;color:#56616a">Bu bağlantı hesabınıza özeldir; kimseyle paylaşmayın. Bu işlemi siz istemediyseniz e-postayı dikkate almayın.</p>
+</td></tr></table></body></html>

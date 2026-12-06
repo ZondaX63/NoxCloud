@@ -6,17 +6,16 @@ WORKDIR /app
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
 ARG VITE_SUPABASE_PROJECT_ID
-ARG VITE_AUTH_PROVIDER
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
     VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY \
     VITE_SUPABASE_PROJECT_ID=$VITE_SUPABASE_PROJECT_ID \
-    VITE_AUTH_PROVIDER=$VITE_AUTH_PROVIDER \
     NITRO_PRESET=node-server
 
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile || bun install
 
 COPY . .
+RUN bun deploy/materialize-assets.mjs
 RUN bun run build
 
 # ---- Runtime stage ----

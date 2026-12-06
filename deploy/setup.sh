@@ -12,4 +12,4 @@ done
 for k in POSTGRES_PASSWORD JWT_SECRET ANON_KEY SERVICE_ROLE_KEY CRON_SECRET; do
   grep -q "^${k}=..*" .env.production || { echo "missing $k"; exit 1; }
 done
-echo "OK: .env.production created. Edit SITE_URL / SMTP / Google values, then run ./deploy/deploy.sh"
+echo "OK: .env.production created. Edit SITE_URL / SMTP values, then run ./deploy/deploy.sh"

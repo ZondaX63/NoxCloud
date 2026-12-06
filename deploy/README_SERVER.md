@@ -15,8 +15,8 @@ Kalıcı veri: `noxcloud_pgdata` (veritabanı) ve `noxcloud_storage` (ürün gö
 
 ## 1. Tek seferlik hazırlık
 1. Eski test konteyneri varsa durdur (volume içermez): `docker stop noxcloud && docker rm noxcloud`
-2. Sırları üret: `./deploy/setup.sh` (.env.production dosyasını şifreler doldurulmuş olarak oluşturur; varsa dokunmaz). Sonra SITE_URL/SMTP/Google alanlarını düzenle.
-3. SMTP ve Google bilgilerini doldur (aşağıda).
+2. Sırları üret: `./deploy/setup.sh` (.env.production dosyasını şifreler doldurulmuş olarak oluşturur; varsa dokunmaz). Sonra SITE_URL/SMTP alanlarını düzenle.
+3. SMTP bilgilerini doldur (aşağıda).
 4. Caddyfile'a **yalnızca** şu bloğu ekle (NoxStock/GhostPower bloklarına dokunma), sonra `sudo systemctl reload caddy` (veya Caddy konteynerinde `caddy reload`):
 ```caddy
 noxcloudapp.duckdns.org {
@@ -36,15 +36,12 @@ noxcloudapp.duckdns.org {
 ```
 > Caddy Docker içinde çalışıyorsa `127.0.0.1` yerine `host.docker.internal` (extra_hosts: host-gateway) kullan.
 5. İlk başlatma: `./deploy/deploy.sh` — boş veritabanını otomatik kurar.
-6. İlk kullanıcıyı uygulamadan kaydet, sonra platform yöneticisi yap:
-```bash
-docker exec -it noxcloud_db psql -U supabase_admin -c "INSERT INTO public.user_roles(user_id, role) SELECT id,'platform_admin' FROM auth.users WHERE email='SENIN@MAILIN' ON CONFLICT DO NOTHING;"
-```
+6. Açık kayıt kapalıdır. İlk platform yöneticisi hesabını sunucuda yetkili kurulum yöneticisi hazırlamalıdır. Mevcut yönetici hesabı korunur. Yeni kurulum için `./deploy/bootstrap-admin.sh` komutunu kullanın; e-posta ve şifreyi ekrandan ister, şifreyi kaydetmez.
 
 ## 2. Manuel ayarlar
 - **DNS:** `noxcloudapp.duckdns.org` → sunucu IP (DuckDNS). Oracle VCN'de yalnızca 80/443 açık olsun.
-- **SMTP:** `SMTP_HOST/PORT/USER/PASS/ADMIN_EMAIL` (ör. Gmail uygulama şifresi, Brevo, Resend SMTP). Test için geçici `MAILER_AUTOCONFIRM=true`.
-- **Google OAuth:** Google Cloud Console → OAuth Client (Web). Authorized JavaScript origin: `https://noxcloudapp.duckdns.org`; Redirect URI: `https://noxcloudapp.duckdns.org/auth/v1/callback`. `GOOGLE_ENABLED=true`, Client ID/Secret'ı gir.
+- **SMTP:** `SMTP_HOST/PORT/USER/PASS/ADMIN_EMAIL` (ör. Gmail uygulama şifresi, Brevo, Resend SMTP). Hesap açılışında şifre e-postaya yazılmaz; şifre belirleme bağlantısı gönderilir. `SITE_URL` doğru HTTPS adresi olmalıdır.
+
 - **Döviz kuru otomatiği (opsiyonel):** crontab: `0 16 * * 1-5 curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://noxcloudapp.duckdns.org/api/public/jobs/fx-rates`
 - **GitHub Secrets** (repo → Settings → Environments → production): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PORT` (ops.), `DEPLOY_PATH` (sunucudaki repo klasörü).
 
@@ -70,3 +67,12 @@ docker exec noxcloud_db pg_dump -U supabase_admin -Fc postgres > noxcloud_$(date
 ## Şema
 - `deploy/db/init_schema.sql`: `deploy/build-schema.sh` ile `drizzle/migrations`'tan üretilir (geliştirme verisi işlemleri 0012/0014 hariç). Yalnızca boş veritabanında bir kez uygulanır.
 - Sonraki şema değişiklikleri: `deploy/migrations/NNNN_ad.sql` (bkz. oradaki README).
+
+## Kontrollü hesap açılışı
+- `/` tanıtım sayfasıdır, mevcut işletme özeti `/ozet` adresindedir.
+- Ziyaretçi `/on-kayit` üzerinden yetkili ve şirket bilgilerini gönderir. Admin yalnızca inceler, uygulama/modül, kota ve süreyi seçip onaylar.
+- Açık hesap kaydı ve Google ile giriş kapalıdır; SMTP şifre belirleme ve yenileme e-postaları için kullanılır.
+- E-posta gönderimi başarısızsa şirket ikinci kez açılmaz; admin onaylanan başvurudan giriş e-postasını yeniden gönderebilir.
+- Uygulama görselleri örnek şirket verileridir, gerçek müşteri kayıtları içermez.
+
+- Şirket/yetkili bilgili şifre belirleme şablonu production SMTP ile kullanılır; Lovable Cloud ortamında varsayılan güvenli şifre yenileme e-postası kullanılır. Özel Cloud e-posta tasarımı için ayrıca gönderen alan adı tanımlanmalıdır.

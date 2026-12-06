@@ -2119,6 +2119,10 @@ export type Database = {
         Args: { _backup_id: string; _name: string; _operation_key: string }
         Returns: string
       }
+      company_feature_enabled: {
+        Args: { _company_id: string; _feature: string }
+        Returns: boolean
+      }
       company_member_list: {
         Args: { _company_id: string }
         Returns: {

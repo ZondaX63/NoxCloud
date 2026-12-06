@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { usePlatformAdmin } from "@/lib/platform";
 import { errMsg } from "@/lib/format";
 import { BrandMark } from "@/components/BrandLogo";
@@ -62,7 +61,6 @@ function AdminLogin() {
         <div className="space-y-2"><Label htmlFor="ae">E-posta</Label><Input id="ae" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="bg-background text-foreground" /></div>
         <div className="space-y-2"><Label htmlFor="ap">Şifre</Label><Input id="ap" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="bg-background text-foreground" /></div>
         <Button className="w-full" disabled={busy}>Giriş yap</Button>
-        <Button type="button" variant="outline" className="w-full text-foreground" onClick={async () => { const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/admin/giris` }); if (r.error) toast.error(errMsg(r.error)); }}>Google ile giriş</Button>
         <a href="/auth" className="block text-center text-xs text-sidebar-foreground/60 underline">Şirket kullanıcı girişi</a>
       </form>
     </div>

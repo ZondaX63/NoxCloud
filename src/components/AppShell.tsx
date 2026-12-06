@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -7,7 +7,6 @@ import {
   Wallet,
   LogOut,
   Loader2,
-  Building2,
   FileText,
   CreditCard,
   Receipt,
@@ -28,17 +27,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { Partner360Provider } from "@/components/partners/Partner360Drawer";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { WorkspaceTools, WorkspaceRates } from "@/components/WorkspaceTools";
-import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { CompanyProvider, useCompany } from "@/lib/company";
-import { errMsg } from "@/lib/format";
 import { pageAllowed, usePermissions } from "@/lib/permissions";
-import { APPS, appForPath, appLicensed } from "@/lib/apps";
+import { APPS, appForPath, pageLicensed } from "@/lib/apps";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -47,17 +42,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const MODULE_PATHS: Record<string, string> = {
-  "/pos": "pos",
-  "/faturalar": "documents",
-  "/irsaliyeler": "documents",
-  "/cek-senet": "instruments",
-  "/raporlar": "reports",
-  "/personel": "staff",
-  "/sayim": "counts",
-};
 const NAV = [
-  { to: "/", label: "Özet", icon: LayoutDashboard },
+  { to: "/ozet", label: "Özet", icon: LayoutDashboard },
   { to: "/urunler", label: "Ürün & Stok", icon: Package },
   { to: "/faturalar", label: "Faturalar & Belgeler", icon: FileText },
   { to: "/cariler", label: "Cari Hesaplar", icon: Users },
@@ -125,6 +111,8 @@ function Shell({
 }) {
   const { companyId, memberships, loading, setCompanyId } = useCompany();
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const access = useQuery({
     queryKey: ["license-access", companyId, user?.id],
@@ -133,12 +121,14 @@ function Shell({
       const [l, r] = await Promise.all([
         supabase
           .from("tenant_licenses")
-          .select("modules, apps")
-          .eq("company_id", companyId!)
+          .select("modules, apps, expires_at")
+          .eq("company_id", companyId ?? "")
           .maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", user!.id),
+        supabase.from("user_roles").select("role").eq("user_id", user?.id ?? ""),
       ]);
+      if (l.error || r.error) throw l.error ?? r.error;
       return {
+        expiresAt: l.data?.expires_at ?? null,
         modules: l.data?.modules ?? null,
         apps: l.data?.apps ?? null,
         platformAdmin: (r.data ?? []).some((x) => x.role === "platform_admin"),
@@ -147,27 +137,22 @@ function Shell({
   });
   const guest = memberships.find((m) => m.company_id === companyId)?.is_platform_guest ?? false;
   const { permissions } = usePermissions();
-  const nav = NAV.filter(
-    (n) =>
-      appLicensed(appForPath(n.to), access.data?.apps) &&
-      (!MODULE_PATHS[n.to] ||
-        !access.data?.modules ||
-        access.data.modules.includes(MODULE_PATHS[n.to]!)) &&
-      pageAllowed(n.to, permissions),
-  );
-  const path = useLocation({ select: (l) => l.pathname });
-  const blocked = (!!permissions && !pageAllowed(path, permissions)) || !appLicensed(appForPath(path), access.data?.apps);
+  const nav = NAV.filter(n => pageLicensed(n.to,access.data?.apps,access.data?.modules) && pageAllowed(n.to,permissions));
+  const path = useLocation({ select: l => l.pathname });
+  const expired = !!access.data?.expiresAt && new Date(access.data.expiresAt).getTime() <= Date.now();
+  const blocked = (!!permissions && !pageAllowed(path,permissions)) || !pageLicensed(path,access.data?.apps,access.data?.modules) || (expired && path !== "/ayarlar");
   const appId = appForPath(path);
   const apps = GROUPS.map((g) => ({
-    ...APPS.find((a) => a.id === g.id)!,
+    ...APPS.find((a) => a.id === g.id),
     items: nav.filter((n) => g.paths.includes(n.to)),
   }))
     .filter((a) => a.items.length > 0)
-    .map((a) => ({ ...a, home: a.items[0]!.to }));
-  const activeApp = apps.find((a) => a.id === appId) ?? apps[0]!;
+    .map((a) => ({ ...a, home: a.items[0]?.to ?? "/ozet" }));
+  const activeApp = apps.find((a) => a.id === appId) ?? apps[0];
   const appNav = activeApp?.items ?? [];
 
-  if (loading) return <FullScreenLoader />;
+  if (loading || (companyId && access.isLoading)) return <FullScreenLoader />;
+  if (access.error) return <div role="alert" className="p-8">Lisans bilgileri alınamadı. Sayfayı yenileyin.</div>;
   if (!companyId)
     return access.isLoading && !companyId ? <FullScreenLoader /> : <AdminOrOnboarding />;
 
@@ -190,15 +175,15 @@ function Shell({
             </SelectContent>
           </Select>
         </div>
-        <nav className="flex-1 space-y-1 px-3 pb-4" aria-label={`${activeApp.name} menüsü`}>
+        <nav className="flex-1 space-y-1 px-3 pb-4" aria-label={`${activeApp?.name} menüsü`}>
           <div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">
-            {activeApp.name} · {activeApp.tagline}
+            {activeApp?.name} · {activeApp?.tagline}
           </div>
           {appNav.map((n) => (
             <Link
               key={n.to}
               to={n.to}
-              activeOptions={{ exact: n.to === "/" }}
+              activeOptions={{ exact: n.to === "/ozet" }}
               className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-medium" }}
             >
@@ -211,7 +196,7 @@ function Shell({
           <div className="truncate px-3 pb-2 text-xs text-sidebar-foreground/60">{user?.email}</div>
           <Button
             variant="ghost"
-            onClick={() => supabase.auth.signOut()}
+            onClick={async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); navigate({ to: "/auth", replace: true }); }}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent"
           >
             <LogOut className="h-4 w-4" /> Çıkış yap
@@ -229,7 +214,7 @@ function Shell({
             <Link
               key={a.id}
               to={a.home}
-              className={`flex shrink-0 flex-col rounded-md px-3 py-1.5 text-left transition-colors ${a.id === activeApp.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+              className={`flex shrink-0 flex-col rounded-md px-3 py-1.5 text-left transition-colors ${a.id === activeApp?.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
             >
               <span className="text-sm font-semibold leading-tight">{a.name}</span>
               <span className="text-[10px] leading-tight opacity-80">{a.tagline}</span>
@@ -241,7 +226,7 @@ function Shell({
             <Link
               key={n.to}
               to={n.to}
-              activeOptions={{ exact: n.to === "/" }}
+              activeOptions={{ exact: n.to === "/ozet" }}
               className="flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-xs text-sidebar-foreground/80"
               activeProps={{ className: "bg-sidebar-accent text-sidebar-primary" }}
             >
@@ -251,7 +236,7 @@ function Shell({
           ))}
         </nav>
         <PageHeader
-          eyebrow={activeApp.id === "cloud" ? "Nox Cloud" : `Nox Cloud · ${activeApp.name}`}
+          eyebrow={activeApp?.id === "cloud" ? "Nox Cloud" : `Nox Cloud · ${activeApp?.name}`}
           title={title}
           badges={
             <>
@@ -263,7 +248,7 @@ function Shell({
                     variant="outline"
                     className="h-6 px-2 text-xs"
                     onClick={async () => {
-                      await supabase.rpc("platform_exit_company", { _company_id: companyId! });
+                      await supabase.rpc("platform_exit_company", { _company_id: companyId ?? "" });
                       window.location.href = "/admin";
                     }}
                   >
@@ -290,9 +275,7 @@ function Shell({
         <main className="min-w-0 flex-1 p-4 md:p-6">
           {blocked ? (
             <div role="alert" className="rounded-xl border bg-card p-6 text-muted-foreground">
-              {appLicensed(appId, access.data?.apps)
-                ? "Bu sayfaya erişim yetkiniz yok. Şirket sahibi veya yöneticinizden yetki isteyin."
-                : "Bu uygulama şirketinizin lisans paketinde yer almıyor. Paket yükseltmek için Nox Cloud ile iletişime geçin."}
+              {expired ? "Lisans süreniz dolmuş. Yenileme için Nox Cloud ile iletişime geçin." : !pageLicensed(path,access.data?.apps,access.data?.modules) ? "Bu uygulama veya modül lisansınızda yer almıyor." : "Bu sayfaya erişim yetkiniz yok. Şirket yöneticinizden yetki isteyin."}
             </div>
           ) : (
             children
@@ -304,72 +287,8 @@ function Shell({
   );
 }
 
-function Onboarding() {
-  const { refetch, setCompanyId } = useCompany();
-  const [name, setName] = useState("");
-  const [taxNumber, setTaxNumber] = useState("");
-  const [taxOffice, setTaxOffice] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const { data, error } = await supabase.rpc("create_company", {
-      _name: name,
-      ...(taxNumber ? { _tax_number: taxNumber } : {}),
-      ...(taxOffice ? { _tax_office: taxOffice } : {}),
-    });
-    setBusy(false);
-    if (error) {
-      toast.error(errMsg(error));
-      return;
-    }
-    setCompanyId(data as string);
-    refetch();
-  }
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-md space-y-5 rounded-xl border bg-card p-8 shadow-sm"
-      >
-        <div className="flex items-center gap-3">
-          <Building2 className="h-6 w-6 text-accent" />
-          <div>
-            <h1 className="text-lg font-semibold">Şirketinizi oluşturun</h1>
-            <p className="text-sm text-muted-foreground">
-              Tüm stok ve cari verileriniz bu şirkete ait olacak.
-            </p>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="cname">Şirket adı</Label>
-          <Input id="cname" required value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-2">
-            <Label htmlFor="ctax">Vergi no</Label>
-            <Input id="ctax" value={taxNumber} onChange={(e) => setTaxNumber(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="coffice">Vergi dairesi</Label>
-            <Input id="coffice" value={taxOffice} onChange={(e) => setTaxOffice(e.target.value)} />
-          </div>
-        </div>
-        <Button type="submit" className="w-full" disabled={busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Şirketi oluştur
-        </Button>
-        <button
-          type="button"
-          onClick={() => supabase.auth.signOut()}
-          className="w-full text-center text-xs text-muted-foreground hover:underline"
-        >
-          Çıkış yap
-        </button>
-      </form>
-    </div>
-  );
+function PendingAccess() {
+  return <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-6"><h1 className="text-2xl font-semibold">Şirket erişimi bekleniyor</h1><p className="text-muted-foreground">Henüz onaylanmış bir şirketiniz yok. Başvurunuz onaylandıktan sonra giriş yapabilirsiniz.</p><Button asChild><Link to="/on-kayit">Ön kayıt başvurusu</Link></Button><Button variant="outline" onClick={() => supabase.auth.signOut()}>Çıkış yap</Button></div>;
 }
 
 function AdminOrOnboarding() {
@@ -379,7 +298,7 @@ function AdminOrOnboarding() {
     queryKey: ["is-platform-admin", user?.id],
     enabled: !!user,
     queryFn: async () =>
-      (await supabase.from("user_roles").select("role").eq("user_id", user!.id)).data?.some(
+      (await supabase.from("user_roles").select("role").eq("user_id", user?.id ?? "")).data?.some(
         (r) => r.role === "platform_admin",
       ) ?? false,
   });
@@ -387,5 +306,5 @@ function AdminOrOnboarding() {
     if (q.data) navigate({ to: "/admin" });
   }, [q.data, navigate]);
   if (q.isLoading || q.data) return <FullScreenLoader />;
-  return <Onboarding />;
+  return <PendingAccess />;
 }

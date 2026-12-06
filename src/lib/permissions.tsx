@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useLicenseModules } from "@/lib/license";
 import { useCompany } from "@/lib/company";
 
 type Op = "view" | "create" | "edit" | "delete" | "action";
@@ -57,11 +58,14 @@ export function pageAllowed(path: string, perms: string[] | undefined) {
 
 export function usePermissions() {
   const { companyId } = useCompany();
+  const { hasModule } = useLicenseModules();
   const q = useQuery({ queryKey: ["my-permissions", companyId], enabled: !!companyId, queryFn: async () => {
     const { data, error } = await supabase.rpc("my_company_permissions", { _company_id: companyId! });
     if (error) throw error; return (data ?? []) as string[];
   } });
-  return { permissions: q.data, loading: q.isLoading, can: (p: string) => !!q.data?.includes(p) };
+  const moduleFor: Record<string,string> = { "pos.sell":"pos", "payments.manage":"payments", "cash.manage":"cash_bank", "cash.cancel":"cash_bank", "instruments.view":"instruments", "instruments.manage":"instruments", "staff.view":"staff", "staff.manage":"staff", "staff.salary.view":"salaries", "staff.salary.pay":"salaries", "reports.view":"reports" };
+  const permissions=q.data?.filter(p => !moduleFor[p] || hasModule(moduleFor[p] ?? ""));
+  return { permissions, loading:q.isLoading, can:(p:string)=>!!permissions?.includes(p) };
 }
 
 /** Yetki yoksa içeriği gizler (yazma butonları için). */

@@ -33,8 +33,10 @@
 - [ ] Şirketler arası / konsolide rapor (Could) — sonraya
 
 ## Tanıtım ve kontrollü üyelik
-- [ ] Tanıtım ana sayfası ve şirket bilgileriyle ön kayıt
-- [ ] Admin başvuru inceleme/onay ve ortak modüler lisans seçimi
-- [ ] Genel kayıt ve Google girişini kapatma; eski şirketleri koruma
-- [ ] Hesap açılışı ve e-posta erişim bildirimi
-- [ ] Testler, tarayıcı doğrulaması ve production uyumu
+- [x] Tanıtım ana sayfası ve şirket bilgileriyle ön kayıt
+- [x] Admin başvuru inceleme/onay ve ortak modüler lisans seçimi
+- [x] Genel kayıt ve Google girişini kapatma; eski şirketleri koruma
+- [x] Hesap açılışı ve e-posta erişim bildirimi
+- [x] Testler, tarayıcı doğrulaması ve production uyumu
+
+- Gerçek alıcıda e-posta teslimi ve production SMTP şablonu bu ortamdan doğrulanmadı; örnek test adresi gönderim sağlayıcısı tarafından reddedildi.

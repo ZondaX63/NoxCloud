@@ -208,3 +208,9 @@
 @media print { body.thermal-print { margin: 0; } }
 @page thermal { size: 80mm auto; margin: 4mm; }
 body.thermal-print .thermal-receipt { page: thermal; }
+
+/* Marketing retains the product's ink/amber identity without inheriting workspace panels. */
+.marketing-page { letter-spacing: 0; }
+.marketing-hero-image { opacity: .32; }
+.marketing-hero-shade { background: linear-gradient(90deg, var(--sidebar) 0%, var(--sidebar) 32%, transparent 100%); }
+@media (max-width: 640px) { .marketing-hero-image { opacity: .12; } .marketing-hero-shade { background: var(--sidebar); opacity: .8; } }

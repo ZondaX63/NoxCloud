@@ -43,7 +43,7 @@ services:
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
       GOTRUE_SITE_URL: ${SITE_URL}
       GOTRUE_URI_ALLOW_LIST: ${SITE_URL},${SITE_URL}/**
-      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_PASSWORD_MIN_LENGTH: 8
       GOTRUE_JWT_SECRET: ${JWT_SECRET}
       GOTRUE_JWT_EXP: 3600
@@ -61,11 +61,8 @@ services:
       GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: ${SITE_URL}/auth-access.html
       GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
-      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
-      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET}
-      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${SITE_URL}/auth/v1/callback
     ports:
       - "127.0.0.1:${AUTH_PORT:-9910}:9999"
     healthcheck:
@@ -146,7 +143,6 @@ services:
         VITE_SUPABASE_URL: ${SITE_URL}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
         VITE_SUPABASE_PROJECT_ID: noxcloud-prod
-        VITE_AUTH_PROVIDER: supabase
     image: noxcloud-app:${APP_TAG:-latest}
     container_name: noxcloud_app
     restart: unless-stopped
@@ -155,6 +151,7 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       LOVABLE_CRON_SECRET: ${CRON_SECRET}
+      SITE_URL: ${SITE_URL}
     ports:
       - "127.0.0.1:${APP_PORT:-3100}:3000"
     networks: [noxcloud]

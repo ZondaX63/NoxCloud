@@ -5,7 +5,7 @@ import { daysLeft } from "@/lib/platform";
 import { APPS, APP_MODULES, LICENSED_APPS } from "@/lib/apps";
 import { Progress } from "@/components/ui/progress";
 
-export const MODULE_LABELS: Record<string, string> = { pos: "POS satış", documents: "Faturalar & irsaliye", instruments: "Çek & senet", reports: "Kâr & zarar", staff: "Personel", counts: "Stok sayımı" };
+export const MODULE_LABELS: Record<string, string> = Object.fromEntries(Object.values(APP_MODULES).flat().map(m => [m.key,m.label]));
 
 export function LicenseStatus({ companyId }: { companyId: string }) {
   const q = useQuery({
@@ -39,10 +39,10 @@ export function LicenseStatus({ companyId }: { companyId: string }) {
           <Progress value={Math.min(100, (Number(used) / Number(max)) * 100)} />
         </div>
       ))}
-      <div><div className="mb-2 text-sm font-medium">Uygulamalar & modüller</div><div className="grid gap-3 sm:grid-cols-3">{LICENSED_APPS.map((a) => { const on = l.apps.includes(a); const app = APPS.find((x) => x.id === a)!; return (
+      <div><div className="mb-2 text-sm font-medium">Uygulamalar & modüller</div><div className="grid gap-3 sm:grid-cols-2">{LICENSED_APPS.map((a) => { const on = l.apps.includes(a); const app = APPS.find((x) => x.id === a); return (
         <div key={a} className={`rounded-md border p-3 ${on ? "border-primary/50 bg-primary/5" : "opacity-60"}`}>
-          <div className="flex items-center justify-between"><span className="font-semibold">{app.name}</span><span className={`text-[10px] font-semibold uppercase ${on ? "text-primary" : "text-muted-foreground"}`}>{on ? "Aktif" : "Pakette yok"}</span></div>
-          <div className="text-xs text-muted-foreground">{app.tagline}</div>
+          <div className="flex items-center justify-between"><span className="font-semibold">{app?.name}</span><span className={`text-[10px] font-semibold uppercase ${on ? "text-primary" : "text-muted-foreground"}`}>{on ? "Aktif" : "Pakette yok"}</span></div>
+          <div className="text-xs text-muted-foreground">{app?.tagline}</div>
           <ul className="mt-2 space-y-0.5 text-xs">{APP_MODULES[a].map((m) => <li key={m.key} className={on && l.modules.includes(m.key) ? "" : "text-muted-foreground line-through"}>{m.label}</li>)}</ul>
         </div>); })}</div></div>
       {left !== null && left <= 30 && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{left <= 0 ? "Lisans süreniz doldu; yeni ürün ve kullanıcı eklenemez." : `Lisansınızın bitmesine ${left} gün kaldı.`}</p>}

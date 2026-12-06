@@ -21,15 +21,18 @@ import { Route as HesabimRouteImport } from './routes/hesabim'
 import { Route as IrsaliyelerRouteImport } from './routes/irsaliyeler'
 import { Route as KasaBankaRouteImport } from './routes/kasa-banka'
 import { Route as KullanicilarRouteImport } from './routes/kullanicilar'
+import { Route as OnKayitRouteImport } from './routes/on-kayit'
 import { Route as OzetRouteImport } from './routes/ozet'
 import { Route as PersonelRouteImport } from './routes/personel'
 import { Route as PosRouteImport } from './routes/pos'
 import { Route as RaporlarRouteImport } from './routes/raporlar'
 import { Route as SatinAlmaOnerisiRouteImport } from './routes/satin-alma-onerisi'
 import { Route as SayimRouteImport } from './routes/sayim'
+import { Route as SifreBelirleRouteImport } from './routes/sifre-belirle'
 import { Route as StokHareketleriRouteImport } from './routes/stok-hareketleri'
 import { Route as TahsilatlarRouteImport } from './routes/tahsilatlar'
 import { Route as UrunlerRouteImport } from './routes/urunler'
+import { Route as UygulamalarRouteImport } from './routes/uygulamalar'
 import { Route as VadeTakibiRouteImport } from './routes/vade-takibi'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminGirisRouteImport } from './routes/admin.giris'
@@ -98,6 +101,11 @@ const KullanicilarRoute = KullanicilarRouteImport.update({
   path: '/kullanicilar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnKayitRoute = OnKayitRouteImport.update({
+  id: '/on-kayit',
+  path: '/on-kayit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OzetRoute = OzetRouteImport.update({
   id: '/ozet',
   path: '/ozet',
@@ -128,6 +136,11 @@ const SayimRoute = SayimRouteImport.update({
   path: '/sayim',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SifreBelirleRoute = SifreBelirleRouteImport.update({
+  id: '/sifre-belirle',
+  path: '/sifre-belirle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StokHareketleriRoute = StokHareketleriRouteImport.update({
   id: '/stok-hareketleri',
   path: '/stok-hareketleri',
@@ -141,6 +154,11 @@ const TahsilatlarRoute = TahsilatlarRouteImport.update({
 const UrunlerRoute = UrunlerRouteImport.update({
   id: '/urunler',
   path: '/urunler',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UygulamalarRoute = UygulamalarRouteImport.update({
+  id: '/uygulamalar',
+  path: '/uygulamalar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VadeTakibiRoute = VadeTakibiRouteImport.update({
@@ -192,15 +210,18 @@ export interface FileRoutesByFullPath {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/on-kayit': typeof OnKayitRoute
   '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
   '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
+  '/sifre-belirle': typeof SifreBelirleRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/uygulamalar': typeof UygulamalarRoute
   '/vade-takibi': typeof VadeTakibiRoute
   '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
@@ -222,15 +243,18 @@ export interface FileRoutesByTo {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/on-kayit': typeof OnKayitRoute
   '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
   '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
+  '/sifre-belirle': typeof SifreBelirleRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/uygulamalar': typeof UygulamalarRoute
   '/vade-takibi': typeof VadeTakibiRoute
   '/admin/giris': typeof AdminGirisRoute
   '/cariler/$id': typeof CarilerIdRoute
@@ -253,15 +277,18 @@ export interface FileRoutesById {
   '/irsaliyeler': typeof IrsaliyelerRoute
   '/kasa-banka': typeof KasaBankaRoute
   '/kullanicilar': typeof KullanicilarRoute
+  '/on-kayit': typeof OnKayitRoute
   '/ozet': typeof OzetRoute
   '/personel': typeof PersonelRoute
   '/pos': typeof PosRoute
   '/raporlar': typeof RaporlarRoute
   '/satin-alma-onerisi': typeof SatinAlmaOnerisiRoute
   '/sayim': typeof SayimRoute
+  '/sifre-belirle': typeof SifreBelirleRoute
   '/stok-hareketleri': typeof StokHareketleriRoute
   '/tahsilatlar': typeof TahsilatlarRoute
   '/urunler': typeof UrunlerRoute
+  '/uygulamalar': typeof UygulamalarRoute
   '/vade-takibi': typeof VadeTakibiRoute
   '/admin/giris': typeof AdminGirisRoute
   '/cariler_/$id': typeof CarilerIdRoute
@@ -285,15 +312,18 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/on-kayit'
     | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
     | '/satin-alma-onerisi'
     | '/sayim'
+    | '/sifre-belirle'
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/uygulamalar'
     | '/vade-takibi'
     | '/admin/giris'
     | '/cariler/$id'
@@ -315,15 +345,18 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/on-kayit'
     | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
     | '/satin-alma-onerisi'
     | '/sayim'
+    | '/sifre-belirle'
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/uygulamalar'
     | '/vade-takibi'
     | '/admin/giris'
     | '/cariler/$id'
@@ -345,15 +378,18 @@ export interface FileRouteTypes {
     | '/irsaliyeler'
     | '/kasa-banka'
     | '/kullanicilar'
+    | '/on-kayit'
     | '/ozet'
     | '/personel'
     | '/pos'
     | '/raporlar'
     | '/satin-alma-onerisi'
     | '/sayim'
+    | '/sifre-belirle'
     | '/stok-hareketleri'
     | '/tahsilatlar'
     | '/urunler'
+    | '/uygulamalar'
     | '/vade-takibi'
     | '/admin/giris'
     | '/cariler_/$id'
@@ -376,15 +412,18 @@ export interface RootRouteChildren {
   IrsaliyelerRoute: typeof IrsaliyelerRoute
   KasaBankaRoute: typeof KasaBankaRoute
   KullanicilarRoute: typeof KullanicilarRoute
+  OnKayitRoute: typeof OnKayitRoute
   OzetRoute: typeof OzetRoute
   PersonelRoute: typeof PersonelRoute
   PosRoute: typeof PosRoute
   RaporlarRoute: typeof RaporlarRoute
   SatinAlmaOnerisiRoute: typeof SatinAlmaOnerisiRoute
   SayimRoute: typeof SayimRoute
+  SifreBelirleRoute: typeof SifreBelirleRoute
   StokHareketleriRoute: typeof StokHareketleriRoute
   TahsilatlarRoute: typeof TahsilatlarRoute
   UrunlerRoute: typeof UrunlerRoute
+  UygulamalarRoute: typeof UygulamalarRoute
   VadeTakibiRoute: typeof VadeTakibiRoute
   AdminGirisRoute: typeof AdminGirisRoute
   CarilerIdRoute: typeof CarilerIdRoute
@@ -480,6 +519,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KullanicilarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/on-kayit': {
+      id: '/on-kayit'
+      path: '/on-kayit'
+      fullPath: '/on-kayit'
+      preLoaderRoute: typeof OnKayitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ozet': {
       id: '/ozet'
       path: '/ozet'
@@ -522,6 +568,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SayimRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sifre-belirle': {
+      id: '/sifre-belirle'
+      path: '/sifre-belirle'
+      fullPath: '/sifre-belirle'
+      preLoaderRoute: typeof SifreBelirleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stok-hareketleri': {
       id: '/stok-hareketleri'
       path: '/stok-hareketleri'
@@ -541,6 +594,13 @@ declare module '@tanstack/react-router' {
       path: '/urunler'
       fullPath: '/urunler'
       preLoaderRoute: typeof UrunlerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uygulamalar': {
+      id: '/uygulamalar'
+      path: '/uygulamalar'
+      fullPath: '/uygulamalar'
+      preLoaderRoute: typeof UygulamalarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vade-takibi': {
@@ -608,15 +668,18 @@ const rootRouteChildren: RootRouteChildren = {
   IrsaliyelerRoute: IrsaliyelerRoute,
   KasaBankaRoute: KasaBankaRoute,
   KullanicilarRoute: KullanicilarRoute,
+  OnKayitRoute: OnKayitRoute,
   OzetRoute: OzetRoute,
   PersonelRoute: PersonelRoute,
   PosRoute: PosRoute,
   RaporlarRoute: RaporlarRoute,
   SatinAlmaOnerisiRoute: SatinAlmaOnerisiRoute,
   SayimRoute: SayimRoute,
+  SifreBelirleRoute: SifreBelirleRoute,
   StokHareketleriRoute: StokHareketleriRoute,
   TahsilatlarRoute: TahsilatlarRoute,
   UrunlerRoute: UrunlerRoute,
+  UygulamalarRoute: UygulamalarRoute,
   VadeTakibiRoute: VadeTakibiRoute,
   AdminGirisRoute: AdminGirisRoute,
   CarilerIdRoute: CarilerIdRoute,
