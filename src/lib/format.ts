@@ -100,3 +100,10 @@ export function calcTotals(lines: LineInput[]) {
   }
   return { subtotal: r2(subtotal), discount: r2(discount), vat: r2(vat), grand: r2(subtotal - discount + vat) };
 }
+
+/** Gün seçilen formlarda saat kaymasını önler: bugünse şu anki saat, değilse yerel öğlen. */
+export function dateInputToIso(day: string) {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return day === local ? now.toISOString() : new Date(`${day}T12:00:00`).toISOString();
+}

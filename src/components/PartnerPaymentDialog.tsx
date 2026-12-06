@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { useFinanceData } from "@/lib/finance";
-import { errMsg, money, newOperationKey } from "@/lib/format";
+import { dateInputToIso, errMsg, money, newOperationKey } from "@/lib/format";
 import { PrintModal, ReceiptBody, usePrintCompany } from "@/components/print/PrintParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,7 @@ export function PartnerPaymentDialog({ partnerId, defaultInflow = true, onClose 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     try {
-      const { data, error } = await supabase.rpc("partner_payment_post", { _partner_id: partner, _account_id: account, _inflow: inflow, _amount: Number(amount), _date: new Date(date).toISOString(), _description: description, _fifo: fifo, _operation_key: key });
+      const { data, error } = await supabase.rpc("partner_payment_post", { _partner_id: partner, _account_id: account, _inflow: inflow, _amount: Number(amount), _date: dateInputToIso(date), _description: description, _fifo: fifo, _operation_key: key });
       if (error) throw error;
       const r = (data ?? {}) as Partial<Result> & { duplicate?: boolean };
       await qc.invalidateQueries();

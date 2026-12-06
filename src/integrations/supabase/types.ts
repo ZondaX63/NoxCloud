@@ -128,6 +128,13 @@ export type Database = {
             foreignKeyName: "account_transactions_reversal_of_transaction_id_fkey"
             columns: ["reversal_of_transaction_id"]
             isOneToOne: false
+            referencedRelation: "account_running_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_reversal_of_transaction_id_fkey"
+            columns: ["reversal_of_transaction_id"]
+            isOneToOne: false
             referencedRelation: "account_transactions"
             referencedColumns: ["id"]
           },
@@ -830,6 +837,13 @@ export type Database = {
             foreignKeyName: "employee_payments_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: false
+            referencedRelation: "account_running_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_payments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
             referencedRelation: "account_transactions"
             referencedColumns: ["id"]
           },
@@ -1390,6 +1404,13 @@ export type Database = {
             columns: ["document_id"]
             isOneToOne: false
             referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_instruments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "account_running_balances"
             referencedColumns: ["id"]
           },
           {
@@ -2076,7 +2097,31 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      account_running_balances: {
+        Row: {
+          account_id: string | null
+          company_id: string | null
+          id: string | null
+          running_balance: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "account_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_transactions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       account_cancel_transaction: {

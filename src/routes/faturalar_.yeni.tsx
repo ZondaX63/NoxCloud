@@ -1,3 +1,4 @@
+import { dateInputToIso } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -207,8 +208,8 @@ function NewDocForm() {
       _company_id: companyId,
       _type: type as never,
       _business_partner_id: partnerId,
-      _doc_date: new Date(docDate).toISOString(),
-      _due_date: (dueDate ? new Date(dueDate).toISOString() : null) as never,
+      _doc_date: dateInputToIso(docDate),
+      _due_date: (dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : null) as never,
       _description: description,
       _items: lines.map((l, i) => ({ product_id: l.product.id, ...parsed[i] })),
       _operation_key: opKey,

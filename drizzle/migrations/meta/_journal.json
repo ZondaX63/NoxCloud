@@ -302,6 +302,13 @@
       "when": 1796569378827,
       "tag": "0042_enforce_modular_license_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796580609220,
+      "tag": "0043_account_running_balance_view",
+      "breakpoints": true
     }
   ]
 }

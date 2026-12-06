@@ -1,3 +1,4 @@
+import { dateInputToIso } from "@/lib/format";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ export function PartnerTransferDialog({ partner, partners, onClose }: { partner:
     setBusy(true);
     const from = direction === "out" ? partner.id : other;
     const to = direction === "out" ? other : partner.id;
-    const { error } = await supabase.rpc("partner_transfer", { _from_partner_id: from, _to_partner_id: to, _amount: Number(amount), _date: new Date(`${date}T12:00:00`).toISOString(), _description: description, _operation_key: key });
+    const { error } = await supabase.rpc("partner_transfer", { _from_partner_id: from, _to_partner_id: to, _amount: Number(amount), _date: dateInputToIso(date), _description: description, _operation_key: key });
     setBusy(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Virman kaydedildi");

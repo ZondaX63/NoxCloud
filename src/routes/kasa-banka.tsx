@@ -91,7 +91,8 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
   const [txType, setTxType] = useState("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const pager = useServerPage([filter, txType, from, to], 25);
+  const [dir, setDir] = useState<"desc" | "asc">("desc");
+  const pager = useServerPage([filter, txType, from, to, dir], 25);
   const applyFilters = <Q extends { eq: any; gte: any; lt: any; in: any }>(q: Q): Q => {
     if (filter !== "all") q = q.eq("account_id", filter);
     if (txType === "in") q = q.in("type", ["income", "collection"]);
@@ -103,19 +104,23 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
     return q;
   };
   const txs = useQuery({
-    queryKey: ["account-tx", companyId, filter, txType, from, to, pager.page, pager.size],
+    queryKey: ["account-tx", companyId, filter, txType, from, to, dir, pager.page, pager.size],
     ...serverPageQuery,
     queryFn: async () => {
       const q = applyFilters(supabase
         .from("account_transactions")
         .select("*, accounts!account_transactions_account_id_fkey(name), related:accounts!account_transactions_related_account_id_fkey(name)", { count: "exact" })
         .eq("company_id", companyId)
-        .order("transaction_date", { ascending: false })
+        .order("transaction_date", { ascending: dir === "asc" })
+        .order("created_at", { ascending: dir === "asc" })
         .order("id")
         .range(pager.from, pager.to));
       const { data, error, count } = await q;
       if (error) throw error;
-      return { rows: data, total: count ?? 0 };
+      const ids = data.map((r) => r.id);
+      const run = new Map<string, number>();
+      if (ids.length) { const rb = await supabase.from("account_running_balances").select("id,running_balance").in("id", ids); if (rb.error) throw rb.error; for (const r of rb.data) run.set(r.id!, Number(r.running_balance)); }
+      return { rows: data.map((r) => ({ ...r, running: run.get(r.id) ?? null })), total: count ?? 0 };
     },
   });
   const summary = useQuery({
@@ -194,7 +199,7 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tarih</TableHead>
+              <TableHead><button type="button" className="font-medium" onClick={() => setDir(dir === "desc" ? "asc" : "desc")}>Tarih {dir === "desc" ? "↓" : "↑"}</button></TableHead>
               <TableHead>Hesap</TableHead>
               <TableHead>İşlem</TableHead>
               <TableHead>Açıklama</TableHead>
@@ -220,7 +225,7 @@ function AccountsPage({ dialog, setDialog }: { dialog: DialogKind; setDialog: (d
                   <TableCell className={`num text-right ${cancelled ? "line-through" : inflow ? "text-success" : "text-destructive"}`}>
                     {inflow ? "+" : "-"}{money(t.amount, t.currency)}
                   </TableCell>
-                  <TableCell className="num text-right text-xs text-muted-foreground">{t.balance_after != null ? money(t.balance_after, t.currency) : ""}</TableCell>
+                  <TableCell className="num text-right text-xs text-muted-foreground">{!cancelled && t.running != null ? money(t.running, t.currency) : ""}</TableCell>
                   <TableCell className="text-right">
                     {!cancelled && (
                       <Can perm="cash.cancel"><Button size="sm" variant="ghost" className="text-destructive" onClick={() => cancel(t.id)}><Ban className="mr-1 h-4 w-4" />İptal et</Button></Can>
