@@ -57,8 +57,13 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --no-
 ```
 
 ## 5. Yedek
+Otomatik günlük/haftalık/aylık/yıllık sunucu içi yedeklemeyi ve gece 03:00 cron görevini tek komutla kurmak için:
 ```bash
-docker exec noxcloud_db pg_dump -U supabase_admin -Fc postgres > noxcloud_$(date +%F).dump
+bash deploy/setup-backups.sh
+```
+Yedekler `/var/backups/noxcloud/{daily,weekly,monthly,yearly}` altında saklanır (7 gün, 4 hafta, 12 ay, yıllık arşiv) ve her başarılı yedekleme `/ayarlar` ekranındaki "Yedekleme durumu" sekmesine otomatik yansır. Acil geri yükleme için:
+```bash
+bash deploy/restore.sh /var/backups/noxcloud/daily/<dosya>.dump.gz
 ```
 
 ## YASAK komutlar

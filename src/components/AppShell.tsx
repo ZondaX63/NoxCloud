@@ -34,13 +34,6 @@ import { CompanyProvider, useCompany } from "@/lib/company";
 import { pageAllowed, usePermissions } from "@/lib/permissions";
 import { APPS, appForPath, pageLicensed } from "@/lib/apps";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const NAV = [
   { to: "/ozet", label: "Özet", icon: LayoutDashboard },
@@ -62,7 +55,7 @@ const NAV = [
   { to: "/irsaliyeler", label: "İrsaliyeler", icon: Truck },
   { to: "/hesabim", label: "Hesabım", icon: UserRound },
   { to: "/personel", label: "Personel Yönetimi", icon: Users },
-  { to: "/ayarlar", label: "Ayarlar & Yedek", icon: Settings },
+  { to: "/ayarlar", label: "Ayarlar", icon: Settings },
 ] as const;
 const GROUPS = APPS.map((a) => ({ id: a.id, label: a.name, paths: a.paths }));
 
@@ -109,7 +102,7 @@ function Shell({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { companyId, memberships, loading, setCompanyId } = useCompany();
+  const { companyId, memberships, loading } = useCompany();
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -136,6 +129,13 @@ function Shell({
     },
   });
   const guest = memberships.find((m) => m.company_id === companyId)?.is_platform_guest ?? false;
+  const activeMembership = memberships.find((m) => m.company_id === companyId) ?? memberships[0];
+  const roleLabel =
+    activeMembership?.role === "owner"
+      ? "Şirket sahibi"
+      : activeMembership?.role === "admin"
+        ? "Yönetici"
+        : "Personel";
   const { permissions } = usePermissions();
   const nav = NAV.filter(n => pageLicensed(n.to,access.data?.apps,access.data?.modules) && pageAllowed(n.to,permissions));
   const path = useLocation({ select: l => l.pathname });
@@ -162,18 +162,10 @@ function Shell({
       <aside className="hidden print:!hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
         <BrandLogo className="px-5 py-5" />
         <div className="px-3 pb-3">
-          <Select value={companyId} onValueChange={setCompanyId}>
-            <SelectTrigger className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {memberships.map((m) => (
-                <SelectItem key={m.company_id} value={m.company_id}>
-                  {m.companies?.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="rounded-md border border-sidebar-border bg-sidebar-accent/70 px-3 py-2 text-sidebar-accent-foreground">
+            <div className="truncate text-sm font-medium">{activeMembership?.companies?.name ?? "Şirket"}</div>
+            <div className="text-[11px] text-sidebar-foreground/60">{guest ? "Denetim modu" : roleLabel}</div>
+          </div>
         </div>
         <nav className="flex-1 space-y-1 px-3 pb-4" aria-label={`${activeApp?.name} menüsü`}>
           <div className="px-3 pb-1 text-[10px] uppercase tracking-wide text-sidebar-foreground/50">

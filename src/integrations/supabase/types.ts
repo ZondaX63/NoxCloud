@@ -1882,6 +1882,31 @@ export type Database = {
           },
         ]
       }
+      system_backups: {
+        Row: {
+          backup_type: string
+          completed_at: string
+          id: string
+          size_bytes: number | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          backup_type: string
+          completed_at?: string
+          id?: string
+          size_bytes?: number | null
+          status?: string
+        }
+        Update: {
+          backup_type?: string
+          completed_at?: string
+          id?: string
+          size_bytes?: number | null
+          status?: string
+        }
+        Relationships: []
+      }
       tenant_licenses: {
         Row: {
           apps: string[]
