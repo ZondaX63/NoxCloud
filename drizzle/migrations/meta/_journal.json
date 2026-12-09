@@ -309,6 +309,13 @@
       "when": 1796580609220,
       "tag": "0043_account_running_balance_view",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796817146294,
+      "tag": "0044_system_backups_and_lock_export",
+      "breakpoints": true
     }
   ]
 }
