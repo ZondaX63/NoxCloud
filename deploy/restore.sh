@@ -18,5 +18,5 @@ if [ "$CONFIRM" != "GERI_YUKLE" ]; then
   exit 1
 fi
 
-gunzip -c "$FILE" | docker exec -i "$CONTAINER" pg_restore -U supabase_admin -d postgres --clean --if-exists --no-owner
+gunzip -c "$FILE" | docker exec -i "$CONTAINER" sh -c 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@"' sh pg_restore -h 127.0.0.1 -U supabase_admin -d postgres --clean --if-exists --no-owner
 echo "Geri yükleme tamamlandı: $FILE"

@@ -12,6 +12,10 @@ DOY="$(date +%m%d)"   # 0101 = Jan 1
 
 mkdir -p "$BACKUP_ROOT"/{daily,weekly,monthly,yearly}
 
+# Runs a Postgres client inside the db container over TCP with the container's own POSTGRES_PASSWORD
+# (the unix socket demands a password for supabase_admin; the secret never leaves the container).
+dbx() { docker exec "$CONTAINER" sh -c 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@"' sh "$@"; }
+
 TMP_FILE="$BACKUP_ROOT/daily/.noxcloud_${STAMP}.dump.gz.tmp"
 DAILY_FILE="$BACKUP_ROOT/daily/noxcloud_${STAMP}.dump.gz"
 
@@ -24,9 +28,9 @@ elif [ "$DOW" = "7" ]; then
   BACKUP_TYPE="weekly"
 fi
 
-if ! docker exec "$CONTAINER" pg_dump -U supabase_admin -d postgres -Fc | gzip -c > "$TMP_FILE"; then
+if ! dbx pg_dump -h 127.0.0.1 -U supabase_admin -d postgres -Fc | gzip -c > "$TMP_FILE"; then
   rm -f "$TMP_FILE"
-  docker exec "$CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
+  dbx psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
     -c "INSERT INTO public.system_backups (backup_type, status) VALUES ('${BACKUP_TYPE}', 'failed');" || true
   echo "[$(date -Is)] HATA: Yedekleme başarısız." >&2
   exit 1
@@ -44,7 +48,7 @@ find "$BACKUP_ROOT/daily" -type f -name '*.dump.gz' -mtime +7 -delete
 find "$BACKUP_ROOT/weekly" -type f -name '*.dump.gz' -mtime +28 -delete
 find "$BACKUP_ROOT/monthly" -type f -name '*.dump.gz' -mtime +365 -delete
 
-docker exec "$CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
+dbx psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
   -c "INSERT INTO public.system_backups (backup_type, status, size_bytes) VALUES ('${BACKUP_TYPE}', 'success', ${SIZE_BYTES});" >/dev/null
 
 echo "[$(date -Is)] OK: ${DAILY_FILE} (${SIZE_BYTES} bayt, tür: ${BACKUP_TYPE})"
